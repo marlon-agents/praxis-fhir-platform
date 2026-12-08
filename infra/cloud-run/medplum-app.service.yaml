@@ -1,0 +1,61 @@
+# ==============================================================================
+# GCP Cloud Run Service Manifest — Medplum Admin Console (medplum-app)
+# Region: europe-west3 (Frankfurt, Germany — EU/DSGVO Data Residency)
+# Recommendation: Front with Cloud Load Balancer + Identity-Aware Proxy (IAP)
+# ==============================================================================
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: praxis-medplum-app
+  labels:
+    cloud.googleapis.com/location: europe-west3
+    app.kubernetes.io/part-of: praxis-fhir-platform
+    app.kubernetes.io/component: fhir-admin-console
+    compliance.praxis.de/data-residency: eu-frankfurt
+  annotations:
+    run.googleapis.com/ingress: internal-and-cloud-load-balancing
+    run.googleapis.com/launch-stage: GA
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "4"
+        run.googleapis.com/execution-environment: gen2
+    spec:
+      containerConcurrency: 80
+      timeoutSeconds: 60
+      serviceAccountName: praxis-medplum-app-sa@PROJECT_ID.iam.gserviceaccount.com
+      containers:
+        - name: medplum-app
+          image: europe-west3-docker.pkg.dev/PROJECT_ID/praxis-fhir/medplum-app:latest
+          ports:
+            - name: http1
+              containerPort: 3000
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          env:
+            - name: MEDPLUM_BASE_URL
+              value: "https://fhir.praxis.de/"
+            - name: MEDPLUM_REGISTER_ENABLED
+              value: "false"
+          startupProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+  traffic:
+    - percent: 100
+      latestRevision: true

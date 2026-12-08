@@ -1,0 +1,159 @@
+name: Deploy to GCP Cloud Run (europe-west3)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target deployment environment"
+        required: true
+        default: "production"
+        type: choice
+        options:
+          - staging
+          - production
+      deploy_medplum_services:
+        description: "Deploy medplum-server and medplum-app manifests"
+        required: false
+        default: true
+        type: boolean
+      deploy_bots:
+        description: "Deploy all 10 Medplum Bots via Medplum CLI"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-cloud-run-${{ inputs.environment || 'production' }}
+  cancel-in-progress: false
+
+env:
+  GCP_REGION: europe-west3
+  AR_HOST: europe-west3-docker.pkg.dev
+  AR_REPO: praxis-fhir
+
+jobs:
+  deploy:
+    name: Build OCI Image, Deploy Cloud Run Services & Bots
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment || 'production' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud via Workload Identity Federation
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Set up Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+
+      - name: Configure Docker auth for europe-west3 Artifact Registry
+        run: gcloud auth configure-docker "${AR_HOST}" --quiet
+
+      - name: Build and push Frontend OCI image
+        env:
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          IMAGE_SHA: ${{ github.sha }}
+          NEXT_PUBLIC_MEDPLUM_BASE_URL: ${{ vars.MEDPLUM_BASE_URL || 'https://fhir.praxis.de/' }}
+        run: |
+          IMAGE_URI="${AR_HOST}/${PROJECT_ID}/${AR_REPO}/frontend"
+          docker build \
+            --build-arg NEXT_PUBLIC_MEDPLUM_BASE_URL="${NEXT_PUBLIC_MEDPLUM_BASE_URL}" \
+            --build-arg NEXT_PUBLIC_DEFAULT_LOCALE="de" \
+            --build-arg NEXT_PUBLIC_APP_ENV="${{ inputs.environment || 'production' }}" \
+            -t "${IMAGE_URI}:${IMAGE_SHA}" \
+            -t "${IMAGE_URI}:latest" \
+            .
+          docker push "${IMAGE_URI}:${IMAGE_SHA}"
+          docker push "${IMAGE_URI}:latest"
+
+      - name: Render Cloud Run Knative manifests
+        env:
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          IMAGE_SHA: ${{ github.sha }}
+        run: |
+          mkdir -p /tmp/cloud-run-rendered
+          for manifest in medplum-server.service.yaml medplum-app.service.yaml frontend.service.yaml; do
+            sed "s|PROJECT_ID|${PROJECT_ID}|g" "infra/cloud-run/${manifest}" > "/tmp/cloud-run-rendered/${manifest}"
+          done
+          sed -i "s|/frontend:latest|/frontend:${IMAGE_SHA}|g" /tmp/cloud-run-rendered/frontend.service.yaml
+
+      - name: Deploy Medplum Server (europe-west3)
+        if: ${{ inputs.deploy_medplum_services != false }}
+        run: |
+          gcloud run services replace /tmp/cloud-run-rendered/medplum-server.service.yaml \
+            --region="${GCP_REGION}" \
+            --quiet
+
+      - name: Deploy Medplum Admin App (europe-west3)
+        if: ${{ inputs.deploy_medplum_services != false }}
+        run: |
+          gcloud run services replace /tmp/cloud-run-rendered/medplum-app.service.yaml \
+            --region="${GCP_REGION}" \
+            --quiet
+
+      - name: Deploy Clinical Frontend (europe-west3)
+        run: |
+          gcloud run services replace /tmp/cloud-run-rendered/frontend.service.yaml \
+            --region="${GCP_REGION}" \
+            --quiet
+
+      - name: Verify live frontend /api/health probe
+        run: |
+          FRONTEND_URL="$(gcloud run services describe praxis-frontend --region="${GCP_REGION}" --format='value(status.url)')"
+          echo "Checking health endpoint: ${FRONTEND_URL}/api/health"
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 "${FRONTEND_URL}/api/health"
+
+      - name: Setup Node.js 22 for Medplum Bot deployment
+        if: ${{ inputs.deploy_bots != false }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Deploy 10 Medplum Bots (Medplum CLI)
+        if: ${{ inputs.deploy_bots != false }}
+        env:
+          MEDPLUM_BASE_URL: ${{ vars.MEDPLUM_BASE_URL }}
+          MEDPLUM_CLIENT_ID: ${{ vars.MEDPLUM_CLIENT_ID }}
+          MEDPLUM_CLIENT_SECRET: ${{ secrets.MEDPLUM_CLIENT_SECRET }}
+        run: |
+          if [ -z "${MEDPLUM_BASE_URL}" ] || [ -z "${MEDPLUM_CLIENT_ID}" ] || [ -z "${MEDPLUM_CLIENT_SECRET}" ]; then
+            echo "::notice::Skipping Medplum Bot deployment — configure MEDPLUM_BASE_URL, MEDPLUM_CLIENT_ID, and MEDPLUM_CLIENT_SECRET in the GitHub environment first."
+            exit 0
+          fi
+
+          npm ci --no-audit --no-fund
+
+          BOTS=(
+            "01-appointment-reminder"
+            "02-intake-welcome"
+            "03-crisis-escalation"
+            "04-claim-generator"
+            "05-claim-status-sync"
+            "06-invoice-reconciliation"
+            "07-encounter-auto-close"
+            "08-consent-expiry-check"
+            "09-practitioner-availability"
+            "10-audit-compliance-digest"
+          )
+
+          # Configure medplum.config.json bot ID mappings before promoting to production.
+          # See https://www.medplum.com/docs/bots/bot-basics for Medplum CLI bot deployment.
+          for bot_name in "${BOTS[@]}"; do
+            echo "Deploying Medplum Bot: ${bot_name}"
+            npx --yes @medplum/cli bot deploy "${bot_name}"
+          done

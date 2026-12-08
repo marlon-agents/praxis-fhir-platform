@@ -1,0 +1,136 @@
+# ==============================================================================
+# GCP Cloud Run Service Manifest — Praxis Clinical Frontend (Next.js 16)
+# Region: europe-west3 (Frankfurt, Germany — EU/DSGVO Data Residency)
+# Deploy: gcloud run services replace infra/cloud-run/frontend.service.yaml --region=europe-west3
+# ==============================================================================
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: praxis-frontend
+  labels:
+    cloud.googleapis.com/location: europe-west3
+    app.kubernetes.io/part-of: praxis-fhir-platform
+    app.kubernetes.io/component: frontend
+    compliance.praxis.de/data-residency: eu-frankfurt
+  annotations:
+    run.googleapis.com/ingress: all
+    run.googleapis.com/launch-stage: GA
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "1"
+        autoscaling.knative.dev/maxScale: "20"
+        run.googleapis.com/execution-environment: gen2
+        run.googleapis.com/cpu-throttling: "false"
+        run.googleapis.com/vpc-access-connector: projects/PROJECT_ID/locations/europe-west3/connectors/praxis-vpc-connector
+        run.googleapis.com/vpc-access-egress: private-ranges-only
+    spec:
+      containerConcurrency: 80
+      timeoutSeconds: 300
+      serviceAccountName: praxis-frontend-sa@PROJECT_ID.iam.gserviceaccount.com
+      containers:
+        - name: frontend
+          image: europe-west3-docker.pkg.dev/PROJECT_ID/praxis-fhir/frontend:latest
+          ports:
+            - name: http1
+              containerPort: 8080
+          resources:
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: FHIR_MODE
+              value: "medplum"
+            - name: NEXT_PUBLIC_DEFAULT_LOCALE
+              value: "de"
+            - name: NEXT_PUBLIC_APP_ENV
+              value: "production"
+            - name: NEXT_PUBLIC_MEDPLUM_BASE_URL
+              value: "https://medplum-server.internal.praxis.de/"
+            - name: NEXT_PUBLIC_MEDPLUM_CLIENT_ID
+              value: "REPLACE_MEDPLUM_CLIENT_ID"
+            - name: MEDPLUM_PROJECT_ID
+              value: "REPLACE_MEDPLUM_PROJECT_ID"
+            # Telemedicine Video Provider: "twilio" (default) | "livekit" | "red"
+            - name: VIDEO_PROVIDER
+              value: "twilio"
+            - name: LIVEKIT_URL
+              value: "wss://livekit.eu.praxis.de"
+            - name: RED_VIDEO_API_BASE_URL
+              value: "https://api.redmedical.de/telehealth/v1"
+            - name: RED_VIDEO_PRACTICE_ID
+              value: "REPLACE_RED_PRACTICE_ID"
+            # EU AI & Voice Configuration
+            - name: GEMINI_MODEL
+              value: "gemini-2.5-flash"
+            - name: GEMINI_REGION
+              value: "europe-west3"
+            - name: ELEVENLABS_VOICE_ID
+              value: "21m00Tcm4TlvDq8ikWAM"
+            # Secret Manager Bindings (Zero plaintext secrets in manifests)
+            - name: MEDPLUM_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: medplum-client-secret
+                  key: latest
+            - name: TWILIO_ACCOUNT_SID
+              valueFrom:
+                secretKeyRef:
+                  name: twilio-account-sid
+                  key: latest
+            - name: TWILIO_API_KEY_SID
+              valueFrom:
+                secretKeyRef:
+                  name: twilio-api-key-sid
+                  key: latest
+            - name: TWILIO_API_KEY_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: twilio-api-key-secret
+                  key: latest
+            - name: LIVEKIT_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: livekit-api-key
+                  key: latest
+            - name: LIVEKIT_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: livekit-api-secret
+                  key: latest
+            - name: RED_VIDEO_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: red-video-api-key
+                  key: latest
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: gemini-api-key
+                  key: latest
+            - name: ELEVENLABS_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: elevenlabs-api-key
+                  key: latest
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 12
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 8080
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+  traffic:
+    - percent: 100
+      latestRevision: true

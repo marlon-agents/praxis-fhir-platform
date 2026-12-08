@@ -1,0 +1,70 @@
+name: CI Verification Gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, Lint, Unit, Build & E2E Smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      FHIR_MODE: "mock"
+      VIDEO_PROVIDER: "twilio"
+      NEXT_PUBLIC_DEFAULT_LOCALE: "de"
+      NEXT_PUBLIC_APP_ENV: "ci"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies (npm ci)
+        run: npm ci --no-audit --no-fund
+
+      - name: 1. TypeScript strict typecheck
+        run: npm run typecheck
+
+      - name: 2. ESLint static analysis
+        run: npm run lint
+
+      - name: 3. Unit & Medplum Bot tests (Vitest)
+        run: npm run test:unit
+
+      - name: 4. Production Next.js build
+        run: npm run build
+
+      - name: Install Playwright Chromium browser
+        run: npx playwright install --with-deps chromium
+
+      - name: 5. Playwright @smoke E2E suite
+        run: npm run test:e2e:smoke
+
+      - name: Upload Playwright HTML report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-smoke-report-${{ github.run_id }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14

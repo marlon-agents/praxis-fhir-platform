@@ -1,0 +1,34 @@
+{
+  "port": 8103,
+  "baseUrl": "http://localhost:8103/",
+  "issuer": "http://localhost:8103/",
+  "jwksUrl": "http://localhost:8103/.well-known/jwks.json",
+  "authorizeUrl": "http://localhost:8103/oauth2/authorize",
+  "tokenUrl": "http://localhost:8103/oauth2/token",
+  "userInfoUrl": "http://localhost:8103/oauth2/userinfo",
+  "appBaseUrl": "http://localhost:3001/",
+  "storageBaseUrl": "http://localhost:8103/storage/",
+  "binaryStorage": "file:/tmp/medplum-binary",
+  "maxJsonSize": "1mb",
+  "maxBatchSize": "50mb",
+  "allowedOrigins": "*",
+  "database": {
+    "host": "postgres",
+    "port": 5432,
+    "dbname": "medplum",
+    "username": "medplum",
+    "password": "medplum_local_dev_password",
+    "ssl": {
+      "require": false
+    }
+  },
+  "redis": {
+    "host": "redis",
+    "port": 6379
+  },
+  "registerEnabled": true,
+  "vmContextBotsEnabled": true,
+  "defaultBotRuntimeVersion": "vmcontext",
+  "heartbeatMilliseconds": 10000,
+  "logLevel": "INFO"
+}

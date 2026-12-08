@@ -1,0 +1,153 @@
+# ==============================================================================
+# Praxis FHIR Platform — Local Production-Like Docker Compose Stack
+# Services: PostgreSQL 16, Redis 7, Medplum Server (FHIR R4), Medplum Admin App,
+#           and Next.js 16 Clinical Frontend (hybrid FHIR_MODE=mock|medplum)
+# ==============================================================================
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: praxis-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: medplum
+      POSTGRES_USER: medplum
+      POSTGRES_PASSWORD: ${MEDPLUM_DB_PASSWORD:-medplum_local_dev_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medplum -d medplum"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - praxis-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: praxis-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - praxis-net
+
+  medplum-server:
+    image: medplum/medplum-server:latest
+    container_name: praxis-medplum-server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["file:/usr/src/medplum/packages/server/medplum.config.json"]
+    ports:
+      - "8103:8103"
+    volumes:
+      - ./infra/medplum/medplum.config.json:/usr/src/medplum/packages/server/medplum.config.json:ro
+      - medplum_binary:/tmp/medplum-binary
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8103/healthcheck || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+    networks:
+      - praxis-net
+
+  medplum-app:
+    image: medplum/medplum-app:latest
+    container_name: praxis-medplum-app
+    restart: unless-stopped
+    depends_on:
+      medplum-server:
+        condition: service_healthy
+    environment:
+      MEDPLUM_BASE_URL: http://localhost:8103/
+      MEDPLUM_REGISTER_ENABLED: "true"
+    ports:
+      - "3001:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - praxis-net
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_MEDPLUM_BASE_URL: ${NEXT_PUBLIC_MEDPLUM_BASE_URL:-http://medplum-server:8103/}
+        NEXT_PUBLIC_DEFAULT_LOCALE: ${NEXT_PUBLIC_DEFAULT_LOCALE:-de}
+        NEXT_PUBLIC_APP_ENV: ${NEXT_PUBLIC_APP_ENV:-docker-local}
+    container_name: praxis-frontend
+    restart: unless-stopped
+    depends_on:
+      medplum-server:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "8080"
+      HOSTNAME: "0.0.0.0"
+      # Switch between "mock" (zero-credential local store) and "medplum" (live FHIR R4 server)
+      FHIR_MODE: ${FHIR_MODE:-mock}
+      NEXT_PUBLIC_MEDPLUM_BASE_URL: ${NEXT_PUBLIC_MEDPLUM_BASE_URL:-http://medplum-server:8103/}
+      NEXT_PUBLIC_MEDPLUM_CLIENT_ID: ${NEXT_PUBLIC_MEDPLUM_CLIENT_ID:-}
+      MEDPLUM_CLIENT_SECRET: ${MEDPLUM_CLIENT_SECRET:-}
+      MEDPLUM_PROJECT_ID: ${MEDPLUM_PROJECT_ID:-}
+      # Telemedicine Video Provider: "twilio" | "livekit" | "red"
+      VIDEO_PROVIDER: ${VIDEO_PROVIDER:-twilio}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_API_KEY_SID: ${TWILIO_API_KEY_SID:-}
+      TWILIO_API_KEY_SECRET: ${TWILIO_API_KEY_SECRET:-}
+      LIVEKIT_URL: ${LIVEKIT_URL:-}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+      RED_VIDEO_API_BASE_URL: ${RED_VIDEO_API_BASE_URL:-}
+      RED_VIDEO_API_KEY: ${RED_VIDEO_API_KEY:-}
+      RED_VIDEO_PRACTICE_ID: ${RED_VIDEO_PRACTICE_ID:-}
+      # EU AI & Voice
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_REGION: ${GEMINI_REGION:-europe-west3}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      ELEVENLABS_VOICE_ID: ${ELEVENLABS_VOICE_ID:-21m00Tcm4TlvDq8ikWAM}
+      # App metadata
+      NEXT_PUBLIC_DEFAULT_LOCALE: ${NEXT_PUBLIC_DEFAULT_LOCALE:-de}
+      NEXT_PUBLIC_APP_ENV: ${NEXT_PUBLIC_APP_ENV:-docker-local}
+    ports:
+      - "3000:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:8080/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    networks:
+      - praxis-net
+
+volumes:
+  postgres_data:
+  redis_data:
+  medplum_binary:
+
+networks:
+  praxis-net:
+    driver: bridge
