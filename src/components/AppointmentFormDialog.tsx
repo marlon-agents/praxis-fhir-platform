@@ -21,6 +21,7 @@ import {
 } from '@mui/material';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DS } from '@/design-system/tokens';
 import {
   createAppointmentSchema,
   type CreateAppointmentFormValues,
@@ -38,6 +39,7 @@ interface AppointmentFormDialogProps {
   onCreated: () => void | Promise<void>;
   patients: SelectablePerson[];
   practitioners: SelectablePerson[];
+  initialPatientId?: string;
 }
 
 function getDefaultStartIso(): string {
@@ -54,6 +56,7 @@ export function AppointmentFormDialog({
   onCreated,
   patients,
   practitioners,
+  initialPatientId,
 }: AppointmentFormDialogProps) {
   const { t } = useTranslation();
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -78,8 +81,12 @@ export function AppointmentFormDialog({
 
   useEffect(() => {
     if (open) {
+      const preselected =
+        initialPatientId && patients.some((p) => p.id === initialPatientId)
+          ? initialPatientId
+          : (patients[0]?.id ?? '');
       reset({
-        patientId: patients[0]?.id ?? '',
+        patientId: preselected,
         practitionerId: practitioners[0]?.id ?? '',
         start: getDefaultStartIso(),
         durationMinutes: 50,
@@ -87,7 +94,7 @@ export function AppointmentFormDialog({
         notes: '',
       });
     }
-  }, [open, patients, practitioners, reset]);
+  }, [initialPatientId, open, patients, practitioners, reset]);
 
   const handleClose = () => {
     if (!isSubmitting) {
@@ -127,16 +134,41 @@ export function AppointmentFormDialog({
   return (
     <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
-        <DialogTitle sx={{ pb: 0.5 }}>
-          <Typography variant="h6" component="span" display="block">
+        <DialogTitle sx={{ px: 3, py: 2 }}>
+          <Typography
+            variant="caption"
+            component="span"
+            sx={{
+              display: 'block',
+              fontFamily: DS.font.mono,
+              fontSize: '0.66rem',
+              letterSpacing: '0.07em',
+              textTransform: 'uppercase',
+              color: DS.color.accent,
+              mb: 0.35,
+            }}
+          >
+            FHIR R4 · APPOINTMENT
+          </Typography>
+          <Typography
+            component="span"
+            display="block"
+            sx={{
+              fontFamily: DS.font.serif,
+              fontSize: '1.3rem',
+              fontWeight: 500,
+              color: DS.color.ink,
+              lineHeight: 1.2,
+            }}
+          >
             {t('appointmentForm.title')}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.35 }}>
             {t('appointmentForm.subtitle')}
           </Typography>
         </DialogTitle>
 
-        <DialogContent sx={{ pt: 2.5 }}>
+        <DialogContent sx={{ px: 3, pt: 2.5, pb: 2.5 }}>
           <Stack spacing={2.25} sx={{ mt: 0.5 }}>
             {submitError && <Alert severity="error">{submitError}</Alert>}
 

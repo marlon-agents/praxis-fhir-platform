@@ -5,10 +5,7 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardContent,
   Checkbox,
-  Chip,
   Divider,
   FormControl,
   FormControlLabel,
@@ -20,6 +17,13 @@ import {
   Typography,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import {
+  ClinicalSheet,
+  CodeStamp,
+  SheetHeader,
+  StatusDot,
+} from '@/design-system/primitives';
+import { DS } from '@/design-system/tokens';
 
 type AiFocus = 'soap' | 'homework' | 'risk-screening';
 
@@ -56,32 +60,6 @@ const CLEAN_VOICE_SAMPLE_DE =
 
 const PHI_VOICE_TEST_SAMPLE =
   'Briefing für Frau Hannah Keller, geb. 18.04.1991, Versichertennummer A123456789.';
-
-function SparklesIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M12 3L14.3 9.2L20.5 11.5L14.3 13.8L12 20L9.7 13.8L3.5 11.5L9.7 9.2L12 3Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function WaveformIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M4 10V14M8 7V17M12 4V20M16 8V16M20 10V14"
-        stroke="currentColor"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 export function AiVoicePanel() {
   const { t, i18n } = useTranslation();
@@ -165,21 +143,21 @@ export function AiVoicePanel() {
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: { xs: '1fr', lg: '1.25fr 1fr' },
+        gridTemplateColumns: { xs: '1fr', lg: '1.28fr 1fr' },
         gap: 3,
         alignItems: 'start',
       }}
     >
-      {/* Left Card: Gemini EU Clinical Reflection Assistant */}
-      <Card>
-        <CardContent sx={{ p: 3 }}>
-          <Stack direction="row" spacing={1} alignItems="center" mb={0.5}>
-            <Box sx={{ color: 'primary.main', display: 'flex' }}>
-              <SparklesIcon />
-            </Box>
-            <Typography variant="h6">{t('ai.geminiTitle')}</Typography>
-          </Stack>
-          <Typography variant="body2" color="text.secondary" mb={2.5}>
+      {/* Left Sheet: Pseudonymized Session Structuring */}
+      <ClinicalSheet>
+        <SheetHeader
+          kicker="PHI PSEUDONYMIZER · EUROPE-WEST3"
+          title={t('ai.geminiTitle')}
+          action={<CodeStamp mono label="Gemini EU" />}
+        />
+
+        <Box sx={{ p: 2.5 }}>
+          <Typography variant="body2" color="text.secondary" mb={2.25}>
             {t('ai.geminiSubtitle')}
           </Typography>
 
@@ -196,10 +174,10 @@ export function AiVoicePanel() {
 
             <Stack
               direction={{ xs: 'column', sm: 'row' }}
-              spacing={2}
+              spacing={1.5}
               alignItems={{ xs: 'stretch', sm: 'center' }}
             >
-              <FormControl size="small" sx={{ minWidth: 230 }}>
+              <FormControl size="small" sx={{ minWidth: 225 }}>
                 <InputLabel id="ai-focus-select-label">{t('ai.focusLabel')}</InputLabel>
                 <Select
                   labelId="ai-focus-select-label"
@@ -231,48 +209,50 @@ export function AiVoicePanel() {
               <Stack spacing={2} sx={{ pt: 1 }}>
                 <Divider />
 
-                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                  <Chip
-                    color="success"
-                    size="small"
+                <Stack direction="row" spacing={1.25} flexWrap="wrap" alignItems="center" useFlexGap>
+                  <CodeStamp
+                    testId="ai-redaction-badge"
+                    tone="success"
                     label={t('ai.redactionBadge', { count: aiResult.redactionCount })}
-                    data-testid="ai-redaction-badge"
                   />
-                  <Chip
-                    size="small"
-                    variant="outlined"
-                    label={`${t('ai.regionLabel')}: ${aiResult.region}`}
-                  />
-                  <Chip
-                    size="small"
-                    variant="outlined"
-                    label={`${t('ai.modelLabel')}: ${aiResult.model} (${aiResult.mode})`}
-                  />
-                  {aiResult.redactedCategories.map((category) => (
-                    <Chip
-                      key={category}
-                      size="small"
-                      color="info"
-                      variant="outlined"
-                      label={category}
-                    />
-                  ))}
+                  <Typography
+                    variant="caption"
+                    sx={{ fontFamily: DS.font.mono, color: DS.color.inkMuted }}
+                  >
+                    {aiResult.region} · {aiResult.model} ({aiResult.mode})
+                  </Typography>
                 </Stack>
 
                 <Box
                   sx={{
                     p: 2,
-                    borderRadius: 2,
-                    bgcolor: '#F1F5F7',
-                    border: '1px solid rgba(15, 76, 92, 0.14)',
+                    borderRadius: DS.radius.control,
+                    bgcolor: DS.color.sheetSubtle,
+                    border: `1px solid ${DS.color.hairline}`,
                   }}
                 >
-                  <Typography variant="caption" fontWeight={700} color="primary.main">
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontFamily: DS.font.mono,
+                      color: DS.color.inkMuted,
+                      fontWeight: 500,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.06em',
+                      display: 'block',
+                      mb: 0.75,
+                    }}
+                  >
                     {t('ai.sanitizedPreviewTitle')}
                   </Typography>
                   <Typography
                     variant="body2"
-                    sx={{ fontFamily: 'monospace', mt: 0.75, whiteSpace: 'pre-wrap' }}
+                    sx={{
+                      fontFamily: DS.font.mono,
+                      fontSize: '0.78rem',
+                      whiteSpace: 'pre-wrap',
+                      color: DS.color.ink,
+                    }}
                     data-testid="ai-sanitized-preview"
                   >
                     {aiResult.sanitizedInput}
@@ -280,31 +260,50 @@ export function AiVoicePanel() {
                 </Box>
 
                 <Box>
-                  <Typography variant="subtitle1" gutterBottom>
+                  <Typography
+                    sx={{
+                      fontFamily: DS.font.serif,
+                      fontSize: '1.1rem',
+                      fontWeight: 500,
+                      mb: 1.25,
+                    }}
+                  >
                     {aiResult.structuredOutput.title}
                   </Typography>
-                  <Stack spacing={1.5}>
-                    {aiResult.structuredOutput.sections.map((section) => (
+                  <Box
+                    sx={{
+                      border: `1px solid ${DS.color.hairline}`,
+                      borderRadius: DS.radius.control,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {aiResult.structuredOutput.sections.map((section, idx) => (
                       <Box
                         key={section.heading}
                         sx={{
-                          p: 1.75,
-                          borderRadius: 2,
-                          bgcolor: '#FFFFFF',
-                          border: '1px solid rgba(15, 76, 92, 0.1)',
+                          px: 2.25,
+                          py: 1.5,
+                          bgcolor: DS.color.sheet,
+                          borderBottom:
+                            idx < aiResult.structuredOutput.sections.length - 1
+                              ? `1px solid ${DS.color.hairlineSoft}`
+                              : 'none',
                         }}
                       >
-                        <Typography variant="subtitle2" color="primary.main" gutterBottom>
+                        <Typography
+                          variant="subtitle2"
+                          sx={{ color: DS.color.ink, mb: 0.35 }}
+                        >
                           {section.heading}
                         </Typography>
-                        <Typography variant="body2" color="text.primary">
+                        <Typography variant="body2" color="text.secondary">
                           {section.content}
                         </Typography>
                       </Box>
                     ))}
-                  </Stack>
+                  </Box>
 
-                  <Alert severity="info" sx={{ mt: 2 }}>
+                  <Alert severity="info" sx={{ mt: 1.75 }}>
                     {aiResult.structuredOutput.clinicalDisclaimer}
                   </Alert>
 
@@ -313,7 +312,7 @@ export function AiVoicePanel() {
                     color="text.secondary"
                     display="block"
                     mt={1}
-                    sx={{ fontFamily: 'monospace' }}
+                    sx={{ fontFamily: DS.font.mono }}
                   >
                     {t('ai.correlationId')}: {aiResult.correlationId}
                   </Typography>
@@ -321,19 +320,19 @@ export function AiVoicePanel() {
               </Stack>
             )}
           </Stack>
-        </CardContent>
-      </Card>
+        </Box>
+      </ClinicalSheet>
 
-      {/* Right Card: ElevenLabs Voice Briefing with DSGVO/PHI Guard */}
-      <Card>
-        <CardContent sx={{ p: 3 }}>
-          <Stack direction="row" spacing={1} alignItems="center" mb={0.5}>
-            <Box sx={{ color: 'secondary.main', display: 'flex' }}>
-              <WaveformIcon />
-            </Box>
-            <Typography variant="h6">{t('ai.voiceTitle')}</Typography>
-          </Stack>
-          <Typography variant="body2" color="text.secondary" mb={2.5}>
+      {/* Right Sheet: Audio Exercise (Zero-PHI Guard) */}
+      <ClinicalSheet>
+        <SheetHeader
+          kicker="ELEVENLABS · HTTP 422 GUARD"
+          title={t('ai.voiceTitle')}
+          action={<CodeStamp tone="accent" mono label="Zero-PHI" />}
+        />
+
+        <Box sx={{ p: 2.5 }}>
+          <Typography variant="body2" color="text.secondary" mb={2.25}>
             {t('ai.voiceSubtitle')}
           </Typography>
 
@@ -352,7 +351,6 @@ export function AiVoicePanel() {
               <Button
                 size="small"
                 variant="outlined"
-                color="warning"
                 onClick={() => setVoiceText(PHI_VOICE_TEST_SAMPLE)}
                 data-testid="voice-insert-phi-btn"
               >
@@ -370,6 +368,7 @@ export function AiVoicePanel() {
             <FormControlLabel
               control={
                 <Checkbox
+                  size="small"
                   checked={confirmNoPhi}
                   onChange={(event) => setConfirmNoPhi(event.target.checked)}
                   inputProps={{ 'aria-label': t('ai.confirmNoPhiLabel') }}
@@ -381,7 +380,6 @@ export function AiVoicePanel() {
 
             <Button
               variant="contained"
-              color="secondary"
               onClick={handleGenerateVoice}
               disabled={voiceLoading || voiceText.trim().length < 5}
               data-testid="voice-generate-btn"
@@ -406,40 +404,50 @@ export function AiVoicePanel() {
                 data-testid="voice-result"
                 sx={{
                   p: 2,
-                  borderRadius: 2.5,
-                  bgcolor: '#E6F4F0',
-                  border: '1px solid rgba(31, 122, 99, 0.25)',
+                  borderRadius: DS.radius.control,
+                  bgcolor: DS.color.successSoft,
+                  border: `1px solid ${DS.color.successBorder}`,
                 }}
               >
-                <Stack direction="row" spacing={1} alignItems="center" mb={1} flexWrap="wrap" useFlexGap>
-                  <Chip
-                    size="small"
-                    color="success"
-                    label={t('ai.dpaGuardPassed')}
-                  />
-                  <Chip size="small" variant="outlined" label={voiceResult.mode.toUpperCase()} />
-                  <Chip size="small" variant="outlined" label={voiceResult.mimeType} />
+                <Stack direction="row" spacing={1.25} alignItems="center" mb={1} flexWrap="wrap">
+                  <StatusDot tone="success" label={t('ai.dpaGuardPassed')} />
+                  <Typography
+                    variant="caption"
+                    sx={{ fontFamily: DS.font.mono, color: '#335B4A' }}
+                  >
+                    {voiceResult.mode.toUpperCase()} · {voiceResult.mimeType}
+                  </Typography>
                 </Stack>
-                <Typography variant="body2" mb={1}>
+                <Typography variant="body2" mb={1} color="text.primary">
                   {voiceResult.note}
                 </Typography>
-                <Typography variant="caption" color="text.secondary" display="block">
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: '#335B4A',
+                    display: 'block',
+                    fontFamily: DS.font.mono,
+                  }}
+                >
                   {t('ai.voiceIdLabel')}: {voiceResult.voiceId} · {t('ai.durationLabel')}:{' '}
                   {voiceResult.durationEstimateSec} {t('ai.secondsShort')}
                 </Typography>
                 <Typography
                   variant="caption"
-                  color="text.secondary"
-                  display="block"
-                  sx={{ fontFamily: 'monospace', mt: 0.5 }}
+                  sx={{
+                    color: '#335B4A',
+                    display: 'block',
+                    fontFamily: DS.font.mono,
+                    mt: 0.35,
+                  }}
                 >
                   {t('ai.correlationId')}: {voiceResult.correlationId}
                 </Typography>
               </Box>
             )}
           </Stack>
-        </CardContent>
-      </Card>
+        </Box>
+      </ClinicalSheet>
     </Box>
   );
 }

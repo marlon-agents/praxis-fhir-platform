@@ -5,10 +5,6 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardContent,
-  Chip,
-  Divider,
   FormControl,
   FormControlLabel,
   InputLabel,
@@ -20,6 +16,13 @@ import {
   Typography,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import {
+  ClinicalSheet,
+  CodeStamp,
+  SheetHeader,
+  StatusDot,
+} from '@/design-system/primitives';
+import { DS } from '@/design-system/tokens';
 
 export type VideoProviderId = 'twilio' | 'livekit' | 'red';
 
@@ -49,48 +52,6 @@ interface TelemedicinePanelProps {
 }
 
 const PROVIDERS: VideoProviderId[] = ['twilio', 'livekit', 'red'];
-
-function VideoCameraIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect
-        x="2.5"
-        y="6"
-        width="13.5"
-        height="12"
-        rx="2.5"
-        stroke="currentColor"
-        strokeWidth="1.8"
-      />
-      <path
-        d="M16 10.2L21.5 7.2V16.8L16 13.8V10.2Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function ShieldCheckIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M12 3L4.5 6.2V11.8C4.5 16.5 7.7 20.6 12 22C16.3 20.6 19.5 16.5 19.5 11.8V6.2L12 3Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M8.8 12.2L11 14.4L15.5 9.8"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 export function TelemedicinePanel({
   defaultProvider,
@@ -143,40 +104,20 @@ export function TelemedicinePanel({
 
   return (
     <Stack spacing={3}>
-      <Card>
-        <CardContent sx={{ p: 3 }}>
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            justifyContent="space-between"
-            alignItems={{ xs: 'flex-start', sm: 'center' }}
-            spacing={2}
-            mb={2}
-          >
-            <Box>
-              <Stack direction="row" spacing={1} alignItems="center" mb={0.5}>
-                <Box sx={{ color: 'primary.main', display: 'flex' }}>
-                  <VideoCameraIcon />
-                </Box>
-                <Typography variant="h6">{t('telemedicine.title')}</Typography>
-              </Stack>
-              <Typography variant="body2" color="text.secondary">
-                {t('telemedicine.subtitle')}
-              </Typography>
-            </Box>
-            <Chip
-              color="primary"
-              variant="outlined"
+      <ClinicalSheet>
+        <SheetHeader
+          kicker="VIDEO PROVIDER ADAPTER"
+          title={t('telemedicine.selectProviderLabel')}
+          action={
+            <CodeStamp
+              testId="video-env-default-chip"
+              mono
               label={`${t('telemedicine.activeEnvLabel')}: ${defaultProvider.toUpperCase()}`}
-              data-testid="video-env-default-chip"
             />
-          </Stack>
+          }
+        />
 
-          <Divider sx={{ my: 2 }} />
-
-          <Typography variant="subtitle2" gutterBottom>
-            {t('telemedicine.selectProviderLabel')}
-          </Typography>
-
+        <Box sx={{ p: 2.5 }}>
           <RadioGroup
             value={selectedProvider}
             onChange={(event) =>
@@ -188,7 +129,6 @@ export function TelemedicinePanel({
                 display: 'grid',
                 gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
                 gap: 2,
-                mt: 1,
               }}
             >
               {PROVIDERS.map((providerId) => {
@@ -200,49 +140,64 @@ export function TelemedicinePanel({
                     onClick={() => setSelectedProvider(providerId)}
                     data-testid={`provider-option-${providerId}`}
                     sx={{
-                      p: 2,
-                      borderRadius: 3,
+                      p: 2.25,
+                      borderRadius: DS.radius.control,
                       cursor: 'pointer',
-                      border: '1.5px solid',
-                      borderColor: isSelected ? 'primary.main' : 'divider',
-                      backgroundColor: isSelected
-                        ? 'rgba(15, 76, 92, 0.05)'
-                        : 'background.paper',
-                      transition: 'border-color 0.15s ease, background-color 0.15s ease',
+                      border: '1px solid',
+                      borderColor: isSelected ? DS.color.primary : DS.color.hairline,
+                      borderTop: isSelected
+                        ? `2px solid ${DS.color.accent}`
+                        : `1px solid ${DS.color.hairline}`,
+                      bgcolor: isSelected ? DS.color.sheetSubtle : DS.color.sheet,
+                      transition: 'border-color 140ms ease, background-color 140ms ease',
+                      '&:hover': {
+                        borderColor: isSelected ? DS.color.primary : DS.color.hairlineStrong,
+                      },
                     }}
                   >
                     <Stack
                       direction="row"
                       justifyContent="space-between"
                       alignItems="center"
-                      mb={0.5}
+                      mb={0.75}
                     >
                       <FormControlLabel
                         value={providerId}
                         control={<Radio size="small" />}
                         label={
-                          <Typography variant="subtitle1" fontWeight={700}>
+                          <Typography
+                            sx={{
+                              fontFamily: DS.font.serif,
+                              fontSize: '1.08rem',
+                              fontWeight: 500,
+                              color: DS.color.ink,
+                            }}
+                          >
                             {t(`telemedicine.providers.${providerId}.name`)}
                           </Typography>
                         }
                         sx={{ m: 0 }}
                       />
-                      <Chip
-                        size="small"
-                        color={isKbv ? 'success' : 'default'}
-                        variant={isKbv ? 'filled' : 'outlined'}
+                      <CodeStamp
+                        mono
+                        tone={isKbv ? 'success' : 'neutral'}
                         label={isKbv ? 'KBV' : providerId.toUpperCase()}
                       />
                     </Stack>
+
                     <Typography
                       variant="caption"
-                      color={isKbv ? 'success.main' : 'primary.main'}
-                      fontWeight={600}
-                      display="block"
-                      mb={0.75}
+                      sx={{
+                        color: isKbv ? DS.color.success : DS.color.inkMuted,
+                        fontFamily: DS.font.mono,
+                        fontSize: '0.7rem',
+                        display: 'block',
+                        mb: 0.85,
+                      }}
                     >
                       {t(`telemedicine.providers.${providerId}.badge`)}
                     </Typography>
+
                     <Typography variant="body2" color="text.secondary">
                       {t(`telemedicine.providers.${providerId}.description`)}
                     </Typography>
@@ -256,8 +211,10 @@ export function TelemedicinePanel({
             sx={{
               display: 'grid',
               gridTemplateColumns: { xs: '1fr', md: '2fr 1fr auto' },
-              gap: 2,
-              mt: 3,
+              gap: 1.75,
+              mt: 2.75,
+              pt: 2.5,
+              borderTop: `1px solid ${DS.color.hairlineSoft}`,
               alignItems: 'center',
             }}
           >
@@ -304,11 +261,10 @@ export function TelemedicinePanel({
 
             <Button
               variant="contained"
-              size="large"
               onClick={handleLaunchSession}
               disabled={loading}
               data-testid="launch-video-btn"
-              sx={{ minWidth: 210, height: 40 }}
+              sx={{ minWidth: 196, height: 38 }}
             >
               {loading ? t('telemedicine.launching') : t('telemedicine.launchBtn')}
             </Button>
@@ -319,119 +275,112 @@ export function TelemedicinePanel({
               {error}
             </Alert>
           )}
-        </CardContent>
-      </Card>
+        </Box>
+      </ClinicalSheet>
 
       {session && (
-        <Card data-testid="video-session-result">
-          <CardContent sx={{ p: 3 }}>
-            <Stack
-              direction={{ xs: 'column', sm: 'row' }}
-              justifyContent="space-between"
-              alignItems={{ xs: 'flex-start', sm: 'center' }}
-              spacing={1.5}
-              mb={2}
-            >
-              <Typography variant="h6">{t('telemedicine.resultTitle')}</Typography>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                <Chip
-                  size="small"
-                  color="primary"
+        <ClinicalSheet data-testid="video-session-result">
+          <SheetHeader
+            kicker="SESSION CREDENTIALS"
+            title={t('telemedicine.resultTitle')}
+            action={
+              <Stack direction="row" spacing={1.25} alignItems="center" flexWrap="wrap" useFlexGap>
+                <CodeStamp
+                  testId="video-result-provider"
+                  tone="dark"
+                  mono
                   label={session.provider.toUpperCase()}
-                  data-testid="video-result-provider"
                 />
-                <Chip
-                  size="small"
-                  color={session.kbwCertified ? 'success' : 'warning'}
-                  icon={
-                    <Box sx={{ display: 'flex', pl: 0.5 }}>
-                      <ShieldCheckIcon />
-                    </Box>
-                  }
+                <StatusDot
+                  testId="video-result-kbv"
+                  tone={session.kbwCertified ? 'success' : 'warning'}
                   label={
                     session.kbwCertified
                       ? t('telemedicine.kbvCertified')
                       : t('telemedicine.kbvNotCertified')
                   }
-                  data-testid="video-result-kbv"
                 />
-                <Chip
-                  size="small"
-                  variant="outlined"
-                  label={
-                    session.mode === 'live'
-                      ? t('telemedicine.modeLive')
-                      : t('telemedicine.modeMock')
-                  }
-                />
+                <Typography
+                  variant="caption"
+                  sx={{ fontFamily: DS.font.mono, color: DS.color.inkMuted }}
+                >
+                  {session.mode === 'live'
+                    ? t('telemedicine.modeLive')
+                    : t('telemedicine.modeMock')}
+                </Typography>
               </Stack>
-            </Stack>
+            }
+          />
 
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
-                gap: 2,
-              }}
-            >
-              <Box sx={{ p: 1.75, borderRadius: 2, bgcolor: '#F6F8F9' }}>
-                <Typography variant="caption" color="text.secondary">
-                  {t('telemedicine.roomName')}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  fontWeight={600}
-                  sx={{ fontFamily: 'monospace', wordBreak: 'break-all', mt: 0.25 }}
-                >
-                  {session.roomName}
-                </Typography>
-              </Box>
-
-              <Box sx={{ p: 1.75, borderRadius: 2, bgcolor: '#F6F8F9' }}>
-                <Typography variant="caption" color="text.secondary">
-                  {t('telemedicine.correlationId')}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  fontWeight={600}
-                  sx={{ fontFamily: 'monospace', wordBreak: 'break-all', mt: 0.25 }}
-                >
-                  {session.correlationId}
-                </Typography>
-              </Box>
-
-              <Box sx={{ p: 1.75, borderRadius: 2, bgcolor: '#F6F8F9' }}>
-                <Typography variant="caption" color="text.secondary">
-                  {t('telemedicine.tokenPreview')}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  sx={{ fontFamily: 'monospace', wordBreak: 'break-all', mt: 0.25 }}
-                >
-                  {session.token.length > 72
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
+            }}
+          >
+            {[
+              { label: t('telemedicine.roomName'), value: session.roomName },
+              { label: t('telemedicine.correlationId'), value: session.correlationId },
+              {
+                label: t('telemedicine.tokenPreview'),
+                value:
+                  session.token.length > 72
                     ? `${session.token.slice(0, 72)}…`
-                    : session.token}
-                </Typography>
-              </Box>
-
-              <Box sx={{ p: 1.75, borderRadius: 2, bgcolor: '#F6F8F9' }}>
-                <Typography variant="caption" color="text.secondary">
-                  {t('telemedicine.joinUrl')}
+                    : session.token,
+              },
+              { label: t('telemedicine.joinUrl'), value: session.joinUrl },
+            ].map((row, idx) => (
+              <Box
+                key={row.label}
+                sx={{
+                  px: 2.5,
+                  py: 1.65,
+                  borderBottom: `1px solid ${DS.color.hairlineSoft}`,
+                  borderRight: {
+                    xs: 'none',
+                    md: idx % 2 === 0 ? `1px solid ${DS.color.hairlineSoft}` : 'none',
+                  },
+                }}
+              >
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontFamily: DS.font.mono,
+                    fontSize: '0.67rem',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.05em',
+                    color: DS.color.inkMuted,
+                    display: 'block',
+                    mb: 0.4,
+                  }}
+                >
+                  {row.label}
                 </Typography>
                 <Typography
                   variant="body2"
-                  sx={{ fontFamily: 'monospace', wordBreak: 'break-all', mt: 0.25 }}
+                  sx={{
+                    fontFamily: DS.font.mono,
+                    fontSize: '0.78rem',
+                    wordBreak: 'break-all',
+                    color: DS.color.ink,
+                  }}
                 >
-                  {session.joinUrl}
+                  {row.value}
                 </Typography>
               </Box>
-            </Box>
+            ))}
+          </Box>
 
-            <Typography variant="caption" color="text.secondary" display="block" mt={2}>
+          <Box sx={{ px: 2.5, py: 1.25, bgcolor: DS.color.sheetSubtle }}>
+            <Typography
+              variant="caption"
+              className="tabular-nums"
+              sx={{ color: DS.color.inkMuted, fontFamily: DS.font.mono }}
+            >
               {t('telemedicine.expiresAt')}: {session.expiresAt}
             </Typography>
-          </CardContent>
-        </Card>
+          </Box>
+        </ClinicalSheet>
       )}
     </Stack>
   );

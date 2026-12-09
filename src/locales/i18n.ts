@@ -23,6 +23,10 @@ if (!i18n.isInitialized) {
       useSuspense: false,
     },
   });
+} else {
+  // Keep SSR and client bundles synchronized across Next.js dev HMR reloads
+  i18n.addResourceBundle('de', 'translation', de, true, true);
+  i18n.addResourceBundle('en', 'translation', en, true, true);
 }
 
 export default i18n;

@@ -23,6 +23,7 @@ import {
 } from '@mui/material';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DS } from '@/design-system/tokens';
 import { createPatientSchema, type CreatePatientInput } from '@/lib/schemas';
 
 interface PatientFormDialogProps {
@@ -92,16 +93,41 @@ export function PatientFormDialog({ open, onClose, onCreated }: PatientFormDialo
   return (
     <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
-        <DialogTitle sx={{ pb: 0.5 }}>
-          <Typography variant="h6" component="span" display="block">
+        <DialogTitle sx={{ px: 3, py: 2 }}>
+          <Typography
+            variant="caption"
+            component="span"
+            sx={{
+              display: 'block',
+              fontFamily: DS.font.mono,
+              fontSize: '0.66rem',
+              letterSpacing: '0.07em',
+              textTransform: 'uppercase',
+              color: DS.color.accent,
+              mb: 0.35,
+            }}
+          >
+            FHIR R4 · PATIENT
+          </Typography>
+          <Typography
+            component="span"
+            display="block"
+            sx={{
+              fontFamily: DS.font.serif,
+              fontSize: '1.3rem',
+              fontWeight: 500,
+              color: DS.color.ink,
+              lineHeight: 1.2,
+            }}
+          >
             {t('patientForm.title')}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.35 }}>
             {t('patientForm.subtitle')}
           </Typography>
         </DialogTitle>
 
-        <DialogContent sx={{ pt: 2.5 }}>
+        <DialogContent sx={{ px: 3, pt: 2.5, pb: 2.5 }}>
           <Stack spacing={2.25} sx={{ mt: 0.5 }}>
             {submitError && <Alert severity="error">{submitError}</Alert>}
 

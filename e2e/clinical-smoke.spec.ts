@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('@smoke PraxisFHIR Clinical Psychotherapy Platform', () => {
+test.describe('@smoke Sitzung Clinical Psychotherapy Platform', () => {
   test('@smoke loads in German by default and toggles DE <-> EN', async ({ page }) => {
     await page.goto('/');
 
     // Brand and core tabs visible on initial German load
-    await expect(page.getByText(/PraxisFHIR/i).first()).toBeVisible();
+    await expect(page.getByText(/Sitzung/i).first()).toBeVisible();
     await expect(page.getByTestId('tab-clinical')).toBeVisible();
     await expect(page.getByTestId('tab-telemedicine')).toBeVisible();
     await expect(page.getByTestId('tab-ai')).toBeVisible();
@@ -105,5 +105,30 @@ test.describe('@smoke PraxisFHIR Clinical Psychotherapy Platform', () => {
     const executionResult = page.getByTestId('bot-execution-result');
     await expect(executionResult).toBeVisible();
     await expect(executionResult).toContainText('04-claim-generator');
+  });
+
+  test('@smoke opens Patient Karteikarte drawer with 1-click video and GOP/EBM billing', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    // Click Hannah Keller row to open lateral Karteikarte
+    await page.getByTestId('patients-table').getByText('Hannah Keller').click();
+
+    const drawer = page.getByTestId('patient-karteikarte-drawer');
+    await expect(drawer).toBeVisible();
+    await expect(drawer).toContainText('Hannah Keller');
+
+    // Launch video directly from Karteikarte
+    await page.getByTestId('karteikarte-video-btn').click();
+    await expect(page.getByTestId('karteikarte-video-result')).toBeVisible();
+
+    // Document & bill 1-click session from Karteikarte
+    await page
+      .getByTestId('karteikarte-note-input')
+      .fill('Verlaufskontrolle Schlafhygiene und Expositionstraining.');
+    await page.getByTestId('karteikarte-bill-btn').click();
+
+    await expect(drawer).toContainText('Verlaufskontrolle Schlafhygiene');
   });
 });

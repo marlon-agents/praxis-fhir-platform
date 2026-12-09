@@ -1,33 +1,35 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Alert,
-  AppBar,
   Box,
   Button,
-  Card,
-  CardContent,
-  Chip,
-  Container,
-  Divider,
+  InputAdornment,
   LinearProgress,
-  Paper,
   Snackbar,
   Stack,
-  Tab,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  Tabs,
-  Toolbar,
+  TextField,
   Typography,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
+import { BrandLogoLockup } from '@/design-system/BrandLogo';
+import {
+  ClinicalSheet,
+  CodeStamp,
+  EditorialPageHeader,
+  MonogramBadge,
+  SheetHeader,
+  StatusDot,
+} from '@/design-system/primitives';
+import { DS } from '@/design-system/tokens';
 import type {
   AppointmentSummary,
   ClinicalOverviewResponse,
@@ -37,18 +39,81 @@ import { AiVoicePanel } from './AiVoicePanel';
 import { AppointmentFormDialog } from './AppointmentFormDialog';
 import { BotsConsolePanel } from './BotsConsolePanel';
 import { PatientFormDialog } from './PatientFormDialog';
+import { PatientKarteikarte } from './PatientKarteikarte';
 import { TelemedicinePanel } from './TelemedicinePanel';
 
-function BrandPulseIcon() {
+function PatientsNavIcon() {
   return (
-    <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <rect width="28" height="28" rx="8" fill="#0F4C5C" />
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
-        d="M5.5 14.5H9.5L12 9L15.5 19L18 14.5H22.5"
-        stroke="#FFFFFF"
-        strokeWidth="2.1"
+        d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19"
+        stroke="currentColor"
+        strokeWidth="1.6"
         strokeLinecap="round"
+      />
+      <circle cx="10" cy="7.5" r="3" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M17.5 8.5a2.5 2.5 0 0 1 0 5M20 19v-1.2a3 3 0 0 0-2.2-2.9"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function VideoNavIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect
+        x="3"
+        y="6.5"
+        width="13"
+        height="11"
+        rx="1.5"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+      <path
+        d="M16 10.2 21 7.5v9l-5-2.7v-3.6Z"
+        stroke="currentColor"
+        strokeWidth="1.6"
         strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function DocumentNavIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M7 3.5h7l4.5 4.5v12.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-16a1 1 0 0 1 1-1Z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M14 3.5V8h4.5M9.5 12.5h5M9.5 16h3.5"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function AutomationNavIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="6" cy="6" r="2.2" stroke="currentColor" strokeWidth="1.6" />
+      <circle cx="18" cy="6" r="2.2" stroke="currentColor" strokeWidth="1.6" />
+      <circle cx="12" cy="18" r="2.2" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M8.2 6h7.6M7 8l4 8M17 8l-4 8"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
       />
     </svg>
   );
@@ -56,15 +121,45 @@ function BrandPulseIcon() {
 
 function PlusIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
-        d="M12 5V19M5 12H19"
+        d="M12 5v14M5 12h14"
         stroke="currentColor"
-        strokeWidth="2.2"
+        strokeWidth="2"
         strokeLinecap="round"
       />
     </svg>
   );
+}
+
+function SearchIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.65" />
+      <path d="m16 16 4 4" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ArrowUpRightIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M7 17 17 7M9 7h8v8"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function getInitials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '—';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 function formatEur(amount: number, locale: SupportedLocale): string {
@@ -94,6 +189,12 @@ export function ClinicalDashboard() {
   );
 
   const [activeTab, setActiveTab] = useState(0);
+  const [ledgerTab, setLedgerTab] = useState<'encounters' | 'claims'>('encounters');
+  const [patientQuery, setPatientQuery] = useState('');
+  const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
+  const [preselectedAppointmentPatientId, setPreselectedAppointmentPatientId] = useState<
+    string | undefined
+  >(undefined);
   const [patientDialogOpen, setPatientDialogOpen] = useState(false);
   const [appointmentDialogOpen, setAppointmentDialogOpen] = useState(false);
   const [completingAppointmentId, setCompletingAppointmentId] = useState<string | null>(
@@ -153,235 +254,416 @@ export function ClinicalDashboard() {
     }
   };
 
-  const patients = data?.patients ?? [];
+  const patients = useMemo(() => data?.patients ?? [], [data?.patients]);
   const practitioners = data?.practitioners ?? [];
   const appointments = data?.appointments ?? [];
   const encounters = data?.encounters ?? [];
   const claims = data?.claims ?? [];
 
-  const kpiCards = [
+  const filteredPatients = useMemo(() => {
+    const q = patientQuery.trim().toLowerCase();
+    if (!q) return patients;
+    return patients.filter(
+      (patient) =>
+        patient.fullName.toLowerCase().includes(q) ||
+        patient.email.toLowerCase().includes(q) ||
+        patient.insuranceType.toLowerCase().includes(q) ||
+        patient.insuranceNumber.toLowerCase().includes(q),
+    );
+  }, [patientQuery, patients]);
+
+  const selectedPatient = useMemo(
+    () => (selectedPatientId ? (patients.find((p) => p.id === selectedPatientId) ?? null) : null),
+    [patients, selectedPatientId],
+  );
+
+  const gkvCount = patients.filter((p) => p.insuranceType === 'GKV').length;
+  const pkvCount = patients.filter((p) => p.insuranceType !== 'GKV').length;
+
+  const practiceNavItems = [
     {
-      key: 'patients',
-      label: t('kpis.patients'),
-      value: data ? String(data.kpis.patients) : '—',
-      accent: '#0F4C5C',
+      index: 0,
+      testId: 'tab-clinical',
+      label: t('tabs.clinical'),
+      icon: <PatientsNavIcon />,
+      count: data ? String(data.kpis.patients) : undefined,
     },
     {
-      key: 'practitioners',
-      label: t('kpis.practitioners'),
-      value: data ? String(data.kpis.practitioners) : '—',
-      accent: '#1D5E78',
+      index: 1,
+      testId: 'tab-telemedicine',
+      label: t('tabs.telemedicine'),
+      icon: <VideoNavIcon />,
     },
     {
-      key: 'upcomingAppointments',
-      label: t('kpis.upcomingAppointments'),
-      value: data ? String(data.kpis.upcomingAppointments) : '—',
-      accent: '#2A9D8F',
-    },
-    {
-      key: 'completedEncounters',
-      label: t('kpis.completedEncounters'),
-      value: data ? String(data.kpis.completedEncounters) : '—',
-      accent: '#1F7A63',
-    },
-    {
-      key: 'openClaimsEur',
-      label: t('kpis.openClaimsEur'),
-      value: data ? formatEur(data.kpis.openClaimsEur, activeLocale) : '—',
-      accent: '#B76E14',
-    },
-    {
-      key: 'activeBots',
-      label: t('kpis.activeBots'),
-      value: data ? String(data.kpis.activeBots) : '10',
-      accent: '#0F4C5C',
+      index: 2,
+      testId: 'tab-ai',
+      label: t('tabs.ai'),
+      icon: <DocumentNavIcon />,
     },
   ];
 
-  return (
-    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 6 }}>
-      <AppBar
-        position="sticky"
-        color="inherit"
-        elevation={0}
+  const operationsNavItems = [
+    {
+      index: 3,
+      testId: 'tab-bots',
+      label: t('tabs.bots'),
+      icon: <AutomationNavIcon />,
+      count: data ? String(data.kpis.activeBots) : '10',
+    },
+  ];
+
+  const pageMeta = [
+    {
+      eyebrow: activeLocale === 'de' ? 'PRAXISBETRIEB · TAGESANSICHT' : 'CLINICAL WORKSPACE · DAILY VIEW',
+      title: t('clinical.pageTitle'),
+      subtitle: t('clinical.pageSubtitle'),
+    },
+    {
+      eyebrow: activeLocale === 'de' ? 'TELEMEDIZIN · ANLAGE 31B BMV-Ä' : 'TELEHEALTH · VIDEO ADAPTER',
+      title: t('telemedicine.title'),
+      subtitle: t('telemedicine.subtitle'),
+    },
+    {
+      eyebrow: activeLocale === 'de' ? 'DOKUMENTATION · EUROPE-WEST3' : 'CLINICAL NOTES · EUROPE-WEST3',
+      title: t('ai.pageTitle'),
+      subtitle: t('ai.pageSubtitle'),
+    },
+    {
+      eyebrow: activeLocale === 'de' ? 'BETRIEB · MEDPLUM FHIR R4' : 'OPERATIONS · MEDPLUM FHIR R4',
+      title: t('bots.title'),
+      subtitle: t('bots.subtitle'),
+    },
+  ][activeTab];
+
+  const renderNavItem = (item: {
+    index: number;
+    testId: string;
+    label: string;
+    icon: React.ReactNode;
+    count?: string;
+  }) => {
+    const isActive = activeTab === item.index;
+    return (
+      <Box
+        key={item.testId}
+        component="button"
+        type="button"
+        role="tab"
+        aria-selected={isActive}
+        data-testid={item.testId}
+        onClick={() => setActiveTab(item.index)}
         sx={{
-          bgcolor: 'rgba(255, 255, 255, 0.94)',
-          backdropFilter: 'blur(8px)',
-          borderBottom: '1px solid rgba(15, 76, 92, 0.12)',
-          borderTop: 'none',
-          borderLeft: 'none',
-          borderRight: 'none',
+          width: '100%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1.25,
+          px: 1.35,
+          py: 0.95,
+          borderRadius: DS.radius.control,
+          border: 'none',
+          borderLeft: isActive
+            ? `2px solid ${DS.color.accentBright}`
+            : '2px solid transparent',
+          bgcolor: isActive ? DS.color.railSurface : 'transparent',
+          color: isActive ? DS.color.railInk : DS.color.railSecondary,
+          cursor: 'pointer',
+          fontFamily: DS.font.sans,
+          fontSize: '0.83rem',
+          fontWeight: isActive ? 600 : 400,
+          textAlign: 'left',
+          transition: 'background-color 120ms ease, color 120ms ease',
+          '&:hover': {
+            bgcolor: isActive ? DS.color.railSurface : DS.color.railHover,
+            color: DS.color.railInk,
+          },
         }}
       >
-        <Container maxWidth="xl">
-          <Toolbar
-            disableGutters
+        <Box
+          component="span"
+          sx={{ display: 'flex', alignItems: 'center', gap: 1.15, minWidth: 0 }}
+        >
+          <Box
+            component="span"
             sx={{
-              minHeight: 68,
-              py: 1,
-              gap: 2,
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
+              display: 'flex',
+              color: isActive ? DS.color.accentBright : DS.color.railMuted,
+              flexShrink: 0,
             }}
           >
-            <Stack direction="row" spacing={1.5} alignItems="center">
-              <BrandPulseIcon />
-              <Box>
-                <Typography variant="h6" sx={{ lineHeight: 1.2 }}>
-                  {t('app.brand')}
-                </Typography>
-                <Typography variant="caption" color="text.secondary" display="block">
-                  {t('app.subtitle')}
-                </Typography>
-              </Box>
-            </Stack>
-
-            <Stack
-              direction="row"
-              spacing={1}
-              alignItems="center"
-              flexWrap="wrap"
-              useFlexGap
-            >
-              <Chip
-                size="small"
-                color={data?.mode === 'medplum' ? 'success' : 'primary'}
-                variant="outlined"
-                label={
-                  data?.mode === 'medplum'
-                    ? t('app.badgeFhirMedplum')
-                    : t('app.badgeFhirMock')
-                }
-              />
-              <Chip
-                size="small"
-                variant="outlined"
-                label={`GCP ${data?.region ?? 'europe-west3'}`}
-              />
-              <Chip size="small" color="secondary" label={t('app.badgeDsgvo')} />
-
-              <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
-
-              <Stack
-                direction="row"
-                spacing={0.5}
-                role="group"
-                aria-label={t('app.languageLabel')}
-                sx={{
-                  p: 0.35,
-                  borderRadius: 2.5,
-                  bgcolor: '#EEF3F5',
-                  border: '1px solid rgba(15, 76, 92, 0.12)',
-                }}
-              >
-                <Button
-                  size="small"
-                  variant={activeLocale === 'de' ? 'contained' : 'text'}
-                  color="primary"
-                  onClick={() => handleLanguageChange('de')}
-                  data-testid="lang-toggle-de"
-                  sx={{ minWidth: 42, py: 0.25, px: 1.25, borderRadius: 2 }}
-                >
-                  DE
-                </Button>
-                <Button
-                  size="small"
-                  variant={activeLocale === 'en' ? 'contained' : 'text'}
-                  color="primary"
-                  onClick={() => handleLanguageChange('en')}
-                  data-testid="lang-toggle-en"
-                  sx={{ minWidth: 42, py: 0.25, px: 1.25, borderRadius: 2 }}
-                >
-                  EN
-                </Button>
-              </Stack>
-            </Stack>
-          </Toolbar>
-        </Container>
-      </AppBar>
-
-      {isLoading && <LinearProgress color="secondary" sx={{ height: 3 }} />}
-
-      <Container maxWidth="xl" sx={{ mt: 3 }}>
-        {error && (
-          <Alert
-            severity="error"
-            sx={{ mb: 3 }}
-            action={
-              <Button color="inherit" size="small" onClick={() => void mutate()}>
-                {t('app.retry')}
-              </Button>
-            }
+            {item.icon}
+          </Box>
+          <Box
+            component="span"
+            sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
           >
-            {t('app.errorLoad')} ({error.message})
-          </Alert>
+            {item.label}
+          </Box>
+        </Box>
+        {item.count !== undefined && (
+          <Box
+            component="span"
+            className="tabular-nums"
+            sx={{
+              fontSize: '0.7rem',
+              fontFamily: DS.font.mono,
+              color: isActive ? DS.color.railInk : DS.color.railMuted,
+            }}
+          >
+            {item.count}
+          </Box>
         )}
+      </Box>
+    );
+  };
 
-        {/* 6 KPI Summary Cards */}
+  return (
+    <Box
+      sx={{
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: { xs: 'column', md: 'row' },
+      }}
+    >
+      {/* Left Architectural Dark Rail (Tannengrün) */}
+      <Box
+        component="aside"
+        sx={{
+          width: { xs: '100%', md: 242 },
+          flexShrink: 0,
+          bgcolor: DS.color.railBg,
+          color: DS.color.railInk,
+          borderRight: { xs: 'none', md: '1px solid #101916' },
+          display: 'flex',
+          flexDirection: 'column',
+          position: { xs: 'static', md: 'sticky' },
+          top: 0,
+          height: { xs: 'auto', md: '100vh' },
+        }}
+      >
+        {/* Practice Masthead */}
         <Box
           sx={{
-            display: 'grid',
-            gridTemplateColumns: {
-              xs: 'repeat(2, 1fr)',
-              md: 'repeat(3, 1fr)',
-              xl: 'repeat(6, 1fr)',
-            },
-            gap: 2,
-            mb: 3,
+            px: 2.25,
+            py: 2.25,
+            borderBottom: `1px solid ${DS.color.railBorder}`,
           }}
         >
-          {kpiCards.map((kpi) => (
-            <Card key={kpi.key} data-testid={`kpi-${kpi.key}`}>
-              <CardContent sx={{ p: 2.25, '&:last-child': { pb: 2.25 } }}>
-                <Box
-                  sx={{
-                    width: 28,
-                    height: 4,
-                    borderRadius: 99,
-                    bgcolor: kpi.accent,
-                    mb: 1.25,
-                  }}
-                />
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                  {kpi.label}
-                </Typography>
-                <Typography variant="h5" sx={{ mt: 0.5, fontWeight: 700 }}>
-                  {kpi.value}
-                </Typography>
-              </CardContent>
-            </Card>
-          ))}
+          <BrandLogoLockup subtitle={t('app.subtitle')} variant="onDark" />
         </Box>
 
-        {/* Primary Workspace Tabs */}
-        <Paper sx={{ mb: 3, px: 1.5, borderRadius: 3 }}>
-          <Tabs
-            value={activeTab}
-            onChange={(_event, nextTab: number) => setActiveTab(nextTab)}
-            variant="scrollable"
-            scrollButtons="auto"
-          >
-            <Tab label={t('tabs.clinical')} data-testid="tab-clinical" />
-            <Tab label={t('tabs.telemedicine')} data-testid="tab-telemedicine" />
-            <Tab label={t('tabs.ai')} data-testid="tab-ai" />
-            <Tab label={t('tabs.bots')} data-testid="tab-bots" />
-          </Tabs>
-        </Paper>
+        {/* Navigation Groups */}
+        <Box
+          role="tablist"
+          aria-orientation="vertical"
+          sx={{
+            px: 1.25,
+            py: 2,
+            flexGrow: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 2.5,
+            overflowY: 'auto',
+          }}
+        >
+          <Box>
+            <Typography
+              variant="caption"
+              sx={{
+                display: 'block',
+                px: 1.35,
+                mb: 0.85,
+                fontFamily: DS.font.mono,
+                fontSize: '0.63rem',
+                fontWeight: 500,
+                letterSpacing: '0.09em',
+                textTransform: 'uppercase',
+                color: DS.color.railMuted,
+              }}
+            >
+              {t('app.navPractice')}
+            </Typography>
+            <Stack spacing={0.35}>{practiceNavItems.map(renderNavItem)}</Stack>
+          </Box>
 
-        {/* Tab 0: Clinical & FHIR R4 */}
-        {activeTab === 0 && (
-          <Stack spacing={3}>
-            {/* Patients Table */}
-            <Card>
-              <CardContent sx={{ p: 3 }}>
-                <Stack
-                  direction={{ xs: 'column', sm: 'row' }}
-                  justifyContent="space-between"
-                  alignItems={{ xs: 'flex-start', sm: 'center' }}
-                  spacing={1.5}
-                  mb={2}
-                >
-                  <Typography variant="h6">{t('clinical.patientsTitle')}</Typography>
+          <Box>
+            <Typography
+              variant="caption"
+              sx={{
+                display: 'block',
+                px: 1.35,
+                mb: 0.85,
+                fontFamily: DS.font.mono,
+                fontSize: '0.63rem',
+                fontWeight: 500,
+                letterSpacing: '0.09em',
+                textTransform: 'uppercase',
+                color: DS.color.railMuted,
+              }}
+            >
+              {t('app.navOperations')}
+            </Typography>
+            <Stack spacing={0.35}>{operationsNavItems.map(renderNavItem)}</Stack>
+          </Box>
+        </Box>
+
+        {/* Rail Footer: Practitioner, Language & Quiet Status */}
+        <Box
+          sx={{
+            px: 2,
+            pt: 1.75,
+            pb: { xs: 2, md: 3.5 },
+            borderTop: `1px solid ${DS.color.railBorder}`,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 1.5,
+          }}
+        >
+          <Stack direction="row" spacing={1.2} alignItems="center">
+            <MonogramBadge initials="CW" size={28} dark />
+            <Box sx={{ minWidth: 0 }}>
+              <Typography
+                variant="body2"
+                noWrap
+                sx={{
+                  fontSize: '0.8rem',
+                  fontWeight: 500,
+                  lineHeight: 1.2,
+                  color: DS.color.railInk,
+                }}
+              >
+                {t('app.activePractitionerName')}
+              </Typography>
+              <Typography
+                variant="caption"
+                noWrap
+                sx={{ color: DS.color.railMuted, display: 'block', fontSize: '0.69rem' }}
+              >
+                {t('app.activePractitionerRole')}
+              </Typography>
+            </Box>
+          </Stack>
+
+          <Stack
+            direction="row"
+            justifyContent="space-between"
+            alignItems="center"
+            spacing={1}
+          >
+            <Box
+              sx={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 0.65,
+                fontSize: '0.68rem',
+                color: DS.color.railSecondary,
+                fontFamily: DS.font.mono,
+              }}
+            >
+              <Box
+                component="span"
+                sx={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: '50%',
+                  bgcolor: data?.mode === 'medplum' ? '#58B38B' : DS.color.accentBright,
+                  flexShrink: 0,
+                }}
+              />
+              {data?.mode === 'medplum'
+                ? t('app.badgeFhirMedplum')
+                : t('app.badgeFhirMock')}{' '}
+              · {t('app.badgeRegion')}
+            </Box>
+
+            <Box
+              role="group"
+              aria-label={t('app.languageLabel')}
+              sx={{
+                display: 'inline-flex',
+                p: '2px',
+                borderRadius: DS.radius.tag,
+                bgcolor: 'rgba(244, 240, 232, 0.08)',
+                border: `1px solid ${DS.color.railBorder}`,
+              }}
+            >
+              <Box
+                component="button"
+                type="button"
+                data-testid="lang-toggle-de"
+                onClick={() => handleLanguageChange('de')}
+                sx={{
+                  border: 'none',
+                  borderRadius: '2px',
+                  px: 0.9,
+                  py: 0.22,
+                  fontSize: '0.68rem',
+                  fontWeight: 600,
+                  fontFamily: DS.font.mono,
+                  cursor: 'pointer',
+                  bgcolor: activeLocale === 'de' ? DS.color.railInk : 'transparent',
+                  color: activeLocale === 'de' ? DS.color.railBg : DS.color.railSecondary,
+                }}
+              >
+                DE
+              </Box>
+              <Box
+                component="button"
+                type="button"
+                data-testid="lang-toggle-en"
+                onClick={() => handleLanguageChange('en')}
+                sx={{
+                  border: 'none',
+                  borderRadius: '2px',
+                  px: 0.9,
+                  py: 0.22,
+                  fontSize: '0.68rem',
+                  fontWeight: 600,
+                  fontFamily: DS.font.mono,
+                  cursor: 'pointer',
+                  bgcolor: activeLocale === 'en' ? DS.color.railInk : 'transparent',
+                  color: activeLocale === 'en' ? DS.color.railBg : DS.color.railSecondary,
+                }}
+              >
+                EN
+              </Box>
+            </Box>
+          </Stack>
+        </Box>
+      </Box>
+
+      {/* Main Warm Parchment Workspace */}
+      <Box component="main" sx={{ flexGrow: 1, minWidth: 0 }}>
+        {isLoading && (
+          <LinearProgress
+            sx={{
+              height: 2,
+              bgcolor: DS.color.hairlineSoft,
+              '& .MuiLinearProgress-bar': { bgcolor: DS.color.accent },
+            }}
+          />
+        )}
+
+        <Box sx={{ maxWidth: 1260, mx: 'auto', px: { xs: 2, sm: 3.5, lg: 5 }, py: 3.5 }}>
+          <EditorialPageHeader
+            eyebrow={pageMeta.eyebrow}
+            title={pageMeta.title}
+            subtitle={pageMeta.subtitle}
+            actions={
+              activeTab === 0 ? (
+                <>
+                  <Button
+                    variant="outlined"
+                    startIcon={<PlusIcon />}
+                    onClick={() => {
+                      setPreselectedAppointmentPatientId(undefined);
+                      setAppointmentDialogOpen(true);
+                    }}
+                    disabled={patients.length === 0 || practitioners.length === 0}
+                    data-testid="open-new-appointment-btn"
+                  >
+                    {t('clinical.newAppointment')}
+                  </Button>
                   <Button
                     variant="contained"
                     startIcon={<PlusIcon />}
@@ -390,166 +672,555 @@ export function ClinicalDashboard() {
                   >
                     {t('clinical.newPatient')}
                   </Button>
-                </Stack>
+                </>
+              ) : undefined
+            }
+          />
 
-                <TableContainer>
-                  <Table size="small" data-testid="patients-table">
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>{t('clinical.columns.name')}</TableCell>
-                        <TableCell>{t('clinical.columns.birthDate')}</TableCell>
-                        <TableCell>{t('clinical.columns.insurance')}</TableCell>
-                        <TableCell>{t('clinical.columns.insuranceNumber')}</TableCell>
-                        <TableCell>{t('clinical.columns.consent')}</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {patients.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={5} align="center" sx={{ py: 3 }}>
-                            <Typography variant="body2" color="text.secondary">
-                              {isLoading ? t('app.loading') : t('clinical.emptyPatients')}
-                            </Typography>
-                          </TableCell>
-                        </TableRow>
-                      ) : (
-                        patients.map((patient) => (
-                          <TableRow key={patient.id} hover>
-                            <TableCell>
-                              <Typography variant="body2" fontWeight={600}>
-                                {patient.fullName}
-                              </Typography>
-                              <Typography variant="caption" color="text.secondary">
-                                {patient.email}
-                              </Typography>
-                            </TableCell>
-                            <TableCell>{patient.birthDate}</TableCell>
-                            <TableCell>
-                              <Chip
-                                size="small"
-                                variant="outlined"
-                                color={
-                                  patient.insuranceType === 'GKV' ? 'primary' : 'secondary'
-                                }
-                                label={patient.insuranceType}
-                              />
-                            </TableCell>
-                            <TableCell sx={{ fontFamily: 'monospace' }}>
-                              {patient.insuranceNumber}
-                            </TableCell>
-                            <TableCell>
-                              <Chip
-                                size="small"
-                                color={patient.consentSigned ? 'success' : 'warning'}
-                                label={
-                                  patient.consentSigned
-                                    ? t('clinical.consentSigned')
-                                    : t('clinical.consentPending')
-                                }
-                              />
-                            </TableCell>
+          {error && (
+            <Alert
+              severity="error"
+              sx={{ mb: 3 }}
+              action={
+                <Button color="inherit" size="small" onClick={() => void mutate()}>
+                  {t('app.retry')}
+                </Button>
+              }
+            >
+              {t('app.errorLoad')} ({error.message})
+            </Alert>
+          )}
+
+          {/* View 0: Asymmetric Clinical Workstation (Tagesansicht) */}
+          {activeTab === 0 && (
+            <Stack spacing={2.5}>
+              {/* Quiet Architectural Practice Ledger Line (replaces generic 6 KPI boxes) */}
+              <Stack
+                direction="row"
+                flexWrap="wrap"
+                useFlexGap
+                spacing={2.5}
+                alignItems="center"
+                sx={{
+                  px: 0.25,
+                  pb: 0.5,
+                  fontFamily: DS.font.mono,
+                  fontSize: '0.73rem',
+                  color: DS.color.inkSecondary,
+                }}
+              >
+                <Box data-testid="kpi-patients" className="tabular-nums">
+                  <Box component="span" sx={{ color: DS.color.ink, fontWeight: 600 }}>
+                    {data ? data.kpis.patients : '—'}
+                  </Box>{' '}
+                  {t('kpis.patients')}
+                </Box>
+                <Box sx={{ color: DS.color.hairlineStrong }}>/</Box>
+                <Box data-testid="kpi-upcomingAppointments" className="tabular-nums">
+                  <Box component="span" sx={{ color: DS.color.ink, fontWeight: 600 }}>
+                    {data ? data.kpis.upcomingAppointments : '—'}
+                  </Box>{' '}
+                  {t('kpis.upcomingAppointments')}
+                </Box>
+                <Box sx={{ color: DS.color.hairlineStrong }}>/</Box>
+                <Box data-testid="kpi-completedEncounters" className="tabular-nums">
+                  <Box component="span" sx={{ color: DS.color.ink, fontWeight: 600 }}>
+                    {data ? data.kpis.completedEncounters : '—'}
+                  </Box>{' '}
+                  {t('kpis.completedEncounters')}
+                </Box>
+                <Box sx={{ color: DS.color.hairlineStrong }}>/</Box>
+                <Box data-testid="kpi-openClaimsEur" className="tabular-nums">
+                  <Box component="span" sx={{ color: DS.color.accent, fontWeight: 600 }}>
+                    {data ? formatEur(data.kpis.openClaimsEur, activeLocale) : '—'}
+                  </Box>{' '}
+                  {t('kpis.openClaimsEur')}
+                </Box>
+              </Stack>
+
+              {/* Asymmetric 2-Column Clinical Split */}
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', lg: '1.48fr 1fr' },
+                  gap: 3,
+                  alignItems: 'start',
+                }}
+              >
+                {/* Left Column: Patient Chart Register + Documentation/Billing Ledger */}
+                <Stack spacing={3}>
+                  {/* Patient Register */}
+                  <ClinicalSheet>
+                    <SheetHeader
+                      kicker="FHIR R4 · PATIENT"
+                      title={t('clinical.patientsTitle')}
+                      meta={`${filteredPatients.length}/${patients.length}`}
+                      action={
+                        <TextField
+                          size="small"
+                          placeholder={t('clinical.searchPatientsPlaceholder')}
+                          value={patientQuery}
+                          onChange={(event) => setPatientQuery(event.target.value)}
+                          sx={{ width: { xs: '100%', sm: 294 } }}
+                          slotProps={{
+                            input: {
+                              startAdornment: (
+                                <InputAdornment
+                                  position="start"
+                                  sx={{ color: DS.color.inkMuted }}
+                                >
+                                  <SearchIcon />
+                                </InputAdornment>
+                              ),
+                            },
+                          }}
+                        />
+                      }
+                    />
+
+                    <TableContainer>
+                      <Table size="small" data-testid="patients-table">
+                        <TableHead>
+                          <TableRow>
+                            <TableCell>{t('clinical.columns.name')}</TableCell>
+                            <TableCell>{t('clinical.columns.birthDate')}</TableCell>
+                            <TableCell>{t('clinical.columns.insurance')}</TableCell>
+                            <TableCell>{t('clinical.columns.consent')}</TableCell>
+                            <TableCell align="right" sx={{ width: 92 }} />
                           </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
-              </CardContent>
-            </Card>
+                        </TableHead>
+                        <TableBody>
+                          {filteredPatients.length === 0 ? (
+                            <TableRow>
+                              <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
+                                <Typography variant="body2" color="text.secondary">
+                                  {isLoading ? t('app.loading') : t('clinical.emptyPatients')}
+                                </Typography>
+                              </TableCell>
+                            </TableRow>
+                          ) : (
+                            filteredPatients.map((patient) => {
+                              const isSelected = selectedPatientId === patient.id;
+                              return (
+                                <TableRow
+                                  key={patient.id}
+                                  hover
+                                  selected={isSelected}
+                                  onClick={() => setSelectedPatientId(patient.id)}
+                                  data-testid={`patient-row-${patient.id}`}
+                                  sx={{
+                                    cursor: 'pointer',
+                                    '&.Mui-selected': {
+                                      bgcolor: DS.color.sheetHover,
+                                      '&:hover': { bgcolor: '#EFEAE0' },
+                                    },
+                                  }}
+                                >
+                                  <TableCell
+                                    sx={{
+                                      borderLeft: isSelected
+                                        ? `2px solid ${DS.color.accent}`
+                                        : '2px solid transparent',
+                                    }}
+                                  >
+                                    <Stack direction="row" spacing={1.25} alignItems="center">
+                                      <MonogramBadge initials={getInitials(patient.fullName)} />
+                                      <Box>
+                                        <Typography
+                                          noWrap
+                                          sx={{
+                                            fontSize: '0.86rem',
+                                            fontWeight: 600,
+                                            color: DS.color.ink,
+                                            lineHeight: 1.25,
+                                          }}
+                                        >
+                                          {patient.fullName}
+                                        </Typography>
+                                        <Typography
+                                          variant="caption"
+                                          sx={{
+                                            fontFamily: DS.font.mono,
+                                            fontSize: '0.7rem',
+                                            color: DS.color.inkMuted,
+                                            display: 'block',
+                                          }}
+                                        >
+                                          {patient.insuranceNumber}
+                                        </Typography>
+                                      </Box>
+                                    </Stack>
+                                  </TableCell>
+                                  <TableCell
+                                    className="tabular-nums"
+                                    sx={{
+                                      fontFamily: DS.font.mono,
+                                      fontSize: '0.77rem',
+                                      color: DS.color.inkSecondary,
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    {patient.birthDate}
+                                  </TableCell>
+                                  <TableCell>
+                                    <CodeStamp label={patient.insuranceType} />
+                                  </TableCell>
+                                  <TableCell>
+                                    <StatusDot
+                                      tone={patient.consentSigned ? 'success' : 'warning'}
+                                      label={
+                                        patient.consentSigned
+                                          ? t('clinical.consentSigned')
+                                          : t('clinical.consentPending')
+                                      }
+                                    />
+                                  </TableCell>
+                                  <TableCell align="right">
+                                    <Box
+                                      component="span"
+                                      sx={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 0.4,
+                                        fontSize: '0.74rem',
+                                        fontWeight: 500,
+                                        color: isSelected
+                                          ? DS.color.accent
+                                          : DS.color.inkSecondary,
+                                        whiteSpace: 'nowrap',
+                                      }}
+                                    >
+                                      {t('karteikarte.openChartHint')}
+                                      <ArrowUpRightIcon />
+                                    </Box>
+                                  </TableCell>
+                                </TableRow>
+                              );
+                            })
+                          )}
+                        </TableBody>
+                      </Table>
+                    </TableContainer>
+                  </ClinicalSheet>
 
-            {/* Appointments Table */}
-            <Card>
-              <CardContent sx={{ p: 3 }}>
-                <Stack
-                  direction={{ xs: 'column', sm: 'row' }}
-                  justifyContent="space-between"
-                  alignItems={{ xs: 'flex-start', sm: 'center' }}
-                  spacing={1.5}
-                  mb={2}
-                >
-                  <Typography variant="h6">{t('clinical.appointmentsTitle')}</Typography>
-                  <Button
-                    variant="outlined"
-                    startIcon={<PlusIcon />}
-                    onClick={() => setAppointmentDialogOpen(true)}
-                    disabled={patients.length === 0 || practitioners.length === 0}
-                    data-testid="open-new-appointment-btn"
-                  >
-                    {t('clinical.newAppointment')}
-                  </Button>
+                  {/* Unified Clinical Ledger (Encounters / Claims Switcher) */}
+                  <ClinicalSheet>
+                    <Stack
+                      direction={{ xs: 'column', sm: 'row' }}
+                      justifyContent="space-between"
+                      alignItems={{ xs: 'flex-start', sm: 'center' }}
+                      spacing={1.25}
+                      sx={{
+                        px: 2.5,
+                        py: 1.5,
+                        bgcolor: DS.color.sheetSubtle,
+                        borderBottom: `1px solid ${DS.color.hairline}`,
+                      }}
+                    >
+                      <Stack direction="row" spacing={2.5} alignItems="center">
+                        <Box
+                          component="button"
+                          type="button"
+                          onClick={() => setLedgerTab('encounters')}
+                          sx={{
+                            border: 'none',
+                            background: 'none',
+                            p: 0,
+                            pb: 0.5,
+                            cursor: 'pointer',
+                            fontFamily: DS.font.serif,
+                            fontSize: '1.08rem',
+                            fontWeight: 500,
+                            color:
+                              ledgerTab === 'encounters' ? DS.color.ink : DS.color.inkMuted,
+                            borderBottom:
+                              ledgerTab === 'encounters'
+                                ? `2px solid ${DS.color.accent}`
+                                : '2px solid transparent',
+                          }}
+                        >
+                          {t('clinical.encountersListTitle')}{' '}
+                          <Box
+                            component="span"
+                            sx={{ fontFamily: DS.font.mono, fontSize: '0.72rem' }}
+                          >
+                            ({encounters.length})
+                          </Box>
+                        </Box>
+
+                        <Box
+                          component="button"
+                          type="button"
+                          onClick={() => setLedgerTab('claims')}
+                          sx={{
+                            border: 'none',
+                            background: 'none',
+                            p: 0,
+                            pb: 0.5,
+                            cursor: 'pointer',
+                            fontFamily: DS.font.serif,
+                            fontSize: '1.08rem',
+                            fontWeight: 500,
+                            color: ledgerTab === 'claims' ? DS.color.ink : DS.color.inkMuted,
+                            borderBottom:
+                              ledgerTab === 'claims'
+                                ? `2px solid ${DS.color.accent}`
+                                : '2px solid transparent',
+                          }}
+                        >
+                          {t('clinical.claimsListTitle')}{' '}
+                          <Box
+                            component="span"
+                            sx={{ fontFamily: DS.font.mono, fontSize: '0.72rem' }}
+                          >
+                            ({claims.length})
+                          </Box>
+                        </Box>
+                      </Stack>
+                    </Stack>
+
+                    {ledgerTab === 'encounters' ? (
+                      <TableContainer>
+                        <Table size="small" data-testid="encounters-table">
+                          <TableHead>
+                            <TableRow>
+                              <TableCell>{t('clinical.columns.patient')}</TableCell>
+                              <TableCell>{t('clinical.columns.code')}</TableCell>
+                              <TableCell>{t('clinical.columns.summary')}</TableCell>
+                              <TableCell>{t('clinical.columns.status')}</TableCell>
+                            </TableRow>
+                          </TableHead>
+                          <TableBody>
+                            {encounters.length === 0 ? (
+                              <TableRow>
+                                <TableCell colSpan={4} align="center" sx={{ py: 3.5 }}>
+                                  <Typography variant="body2" color="text.secondary">
+                                    {t('clinical.emptyEncounters')}
+                                  </Typography>
+                                </TableCell>
+                              </TableRow>
+                            ) : (
+                              encounters.map((enc) => (
+                                <TableRow
+                                  key={enc.id}
+                                  hover
+                                  onClick={() => setSelectedPatientId(enc.patientId)}
+                                  sx={{ cursor: 'pointer' }}
+                                >
+                                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                                    <Typography variant="body2" fontWeight={500}>
+                                      {enc.patientName}
+                                    </Typography>
+                                    <Typography variant="caption" color="text.secondary">
+                                      {enc.practitionerName}
+                                    </Typography>
+                                  </TableCell>
+                                  <TableCell>
+                                    <CodeStamp label={enc.gopCode} mono />
+                                  </TableCell>
+                                  <TableCell sx={{ maxWidth: 280 }}>
+                                    <Typography
+                                      variant="body2"
+                                      noWrap
+                                      title={enc.summary}
+                                      sx={{ color: DS.color.inkSecondary }}
+                                    >
+                                      {enc.summary}
+                                    </Typography>
+                                  </TableCell>
+                                  <TableCell>
+                                    <StatusDot
+                                      tone={enc.status === 'finished' ? 'success' : 'info'}
+                                      label={t(`clinical.statuses.${enc.status}`, {
+                                        defaultValue: enc.status,
+                                      })}
+                                    />
+                                  </TableCell>
+                                </TableRow>
+                              ))
+                            )}
+                          </TableBody>
+                        </Table>
+                      </TableContainer>
+                    ) : (
+                      <TableContainer>
+                        <Table size="small" data-testid="claims-table">
+                          <TableHead>
+                            <TableRow>
+                              <TableCell>{t('clinical.columns.patient')}</TableCell>
+                              <TableCell>{t('clinical.columns.code')}</TableCell>
+                              <TableCell align="right">{t('clinical.columns.amount')}</TableCell>
+                              <TableCell>{t('clinical.columns.status')}</TableCell>
+                            </TableRow>
+                          </TableHead>
+                          <TableBody>
+                            {claims.length === 0 ? (
+                              <TableRow>
+                                <TableCell colSpan={4} align="center" sx={{ py: 3.5 }}>
+                                  <Typography variant="body2" color="text.secondary">
+                                    {t('clinical.emptyClaims')}
+                                  </Typography>
+                                </TableCell>
+                              </TableRow>
+                            ) : (
+                              claims.map((claim) => (
+                                <TableRow
+                                  key={claim.id}
+                                  hover
+                                  onClick={() => setSelectedPatientId(claim.patientId)}
+                                  sx={{ cursor: 'pointer' }}
+                                >
+                                  <TableCell>
+                                    <Typography variant="body2" fontWeight={500}>
+                                      {claim.patientName}
+                                    </Typography>
+                                    <Typography variant="caption" color="text.secondary">
+                                      {claim.insurerType}
+                                    </Typography>
+                                  </TableCell>
+                                  <TableCell>
+                                    <CodeStamp label={claim.gopCode} mono />
+                                  </TableCell>
+                                  <TableCell
+                                    align="right"
+                                    className="tabular-nums"
+                                    sx={{ fontWeight: 600, fontFamily: DS.font.mono }}
+                                  >
+                                    {formatEur(claim.amountEur, activeLocale)}
+                                  </TableCell>
+                                  <TableCell>
+                                    <StatusDot
+                                      tone={claim.status === 'active' ? 'warning' : 'neutral'}
+                                      label={t(`clinical.statuses.${claim.status}`, {
+                                        defaultValue: claim.status,
+                                      })}
+                                    />
+                                  </TableCell>
+                                </TableRow>
+                              ))
+                            )}
+                          </TableBody>
+                        </Table>
+                      </TableContainer>
+                    )}
+                  </ClinicalSheet>
                 </Stack>
 
-                <TableContainer>
-                  <Table size="small" data-testid="appointments-table">
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>{t('clinical.columns.patient')}</TableCell>
-                        <TableCell>{t('clinical.columns.practitioner')}</TableCell>
-                        <TableCell>{t('clinical.columns.dateTime')}</TableCell>
-                        <TableCell>{t('clinical.columns.sessionType')}</TableCell>
-                        <TableCell>{t('clinical.columns.duration')}</TableCell>
-                        <TableCell>{t('clinical.columns.status')}</TableCell>
-                        <TableCell align="right">{t('clinical.columns.action')}</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {appointments.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={7} align="center" sx={{ py: 3 }}>
-                            <Typography variant="body2" color="text.secondary">
-                              {isLoading
-                                ? t('app.loading')
-                                : t('clinical.emptyAppointments')}
-                            </Typography>
-                          </TableCell>
-                        </TableRow>
-                      ) : (
-                        appointments.map((apt) => {
+                {/* Right Column: Vertical Clinical Agenda + Quartalsabrechnung */}
+                <Stack spacing={3} sx={{ position: { lg: 'sticky' }, top: { lg: 24 } }}>
+                  {/* Vertical Session Agenda */}
+                  <ClinicalSheet data-testid="appointments-table">
+                    <SheetHeader
+                      kicker={activeLocale === 'de' ? 'SPRECHSTUNDE · AGENDA' : 'CLINICAL AGENDA'}
+                      title={t('clinical.appointmentsTitle')}
+                      meta={String(appointments.length)}
+                    />
+
+                    {appointments.length === 0 ? (
+                      <Typography variant="body2" color="text.secondary" sx={{ p: 3 }}>
+                        {isLoading ? t('app.loading') : t('clinical.emptyAppointments')}
+                      </Typography>
+                    ) : (
+                      <Box>
+                        {appointments.map((apt, idx) => {
                           const canComplete =
                             apt.status === 'booked' ||
                             apt.status === 'arrived' ||
                             apt.status === 'pending';
                           const isBusy = completingAppointmentId === apt.id;
                           return (
-                            <TableRow key={apt.id} hover>
-                              <TableCell sx={{ fontWeight: 600 }}>
-                                {apt.patientName}
-                              </TableCell>
-                              <TableCell>{apt.practitionerName}</TableCell>
-                              <TableCell>
-                                {formatDateTime(apt.start, activeLocale)}
-                              </TableCell>
-                              <TableCell>
-                                <Chip
-                                  size="small"
-                                  variant="outlined"
-                                  label={t(`clinical.sessionTypes.${apt.sessionType}`)}
-                                />
-                              </TableCell>
-                              <TableCell>
-                                {apt.durationMinutes} {t('clinical.minutesShort')}
-                              </TableCell>
-                              <TableCell>
-                                <Chip
-                                  size="small"
-                                  color={
+                            <Box
+                              key={apt.id}
+                              sx={{
+                                p: 2.25,
+                                borderBottom:
+                                  idx < appointments.length - 1
+                                    ? `1px solid ${DS.color.hairlineSoft}`
+                                    : 'none',
+                                borderLeft: `3px solid ${
+                                  apt.status === 'fulfilled'
+                                    ? DS.color.success
+                                    : DS.color.accent
+                                }`,
+                                transition: 'background-color 120ms ease',
+                                '&:hover': { bgcolor: DS.color.sheetHover },
+                              }}
+                            >
+                              <Stack
+                                direction="row"
+                                justifyContent="space-between"
+                                alignItems="center"
+                                spacing={1}
+                                mb={0.75}
+                              >
+                                <Typography
+                                  className="tabular-nums"
+                                  sx={{
+                                    fontFamily: DS.font.mono,
+                                    fontSize: '0.75rem',
+                                    fontWeight: 500,
+                                    color: DS.color.inkSecondary,
+                                  }}
+                                >
+                                  {formatDateTime(apt.start, activeLocale)} ·{' '}
+                                  {apt.durationMinutes} {t('clinical.minutesShort')}
+                                </Typography>
+                                <StatusDot
+                                  tone={
                                     apt.status === 'fulfilled'
                                       ? 'success'
                                       : apt.status === 'cancelled'
-                                        ? 'default'
+                                        ? 'neutral'
                                         : 'info'
                                   }
                                   label={t(`clinical.statuses.${apt.status}`, {
                                     defaultValue: apt.status,
                                   })}
                                 />
-                              </TableCell>
-                              <TableCell align="right">
-                                {canComplete ? (
+                              </Stack>
+
+                              <Typography
+                                onClick={() => setSelectedPatientId(apt.patientId)}
+                                sx={{
+                                  fontFamily: DS.font.serif,
+                                  fontSize: '1.12rem',
+                                  fontWeight: 500,
+                                  color: DS.color.ink,
+                                  cursor: 'pointer',
+                                  lineHeight: 1.25,
+                                  '&:hover': { color: DS.color.accent },
+                                }}
+                              >
+                                {apt.patientName}
+                              </Typography>
+
+                              <Stack
+                                direction="row"
+                                spacing={1}
+                                alignItems="center"
+                                mt={0.5}
+                                mb={1.5}
+                              >
+                                <CodeStamp
+                                  label={t(`clinical.sessionTypes.${apt.sessionType}`)}
+                                />
+                                <Typography variant="caption" color="text.secondary">
+                                  {apt.practitionerName}
+                                </Typography>
+                              </Stack>
+
+                              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                                <Button
+                                  size="small"
+                                  variant="outlined"
+                                  onClick={() => setSelectedPatientId(apt.patientId)}
+                                >
+                                  {t('karteikarte.openChartHint')}
+                                </Button>
+                                {canComplete && (
                                   <Button
                                     size="small"
                                     variant="contained"
-                                    color="secondary"
                                     disabled={completingAppointmentId !== null}
                                     onClick={() => void handleCompleteSession(apt)}
                                     data-testid={`complete-appointment-${apt.id}`}
@@ -558,178 +1229,169 @@ export function ClinicalDashboard() {
                                       ? t('clinical.completingSession')
                                       : t('clinical.completeAndBill')}
                                   </Button>
-                                ) : (
-                                  <Typography variant="caption" color="text.secondary">
-                                    —
-                                  </Typography>
                                 )}
-                              </TableCell>
-                            </TableRow>
+                              </Stack>
+                            </Box>
                           );
-                        })
-                      )}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
-              </CardContent>
-            </Card>
+                        })}
+                      </Box>
+                    )}
+                  </ClinicalSheet>
 
-            {/* Encounters & Billing Claims */}
-            <Card>
-              <CardContent sx={{ p: 3 }}>
-                <Typography variant="h6" mb={2}>
-                  {t('clinical.encountersTitle')}
-                </Typography>
+                  {/* Quartalsabrechnung Compact Ledger */}
+                  <ClinicalSheet sx={{ bgcolor: DS.color.sheetSubtle }}>
+                    <Box sx={{ p: 2.5 }}>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          fontFamily: DS.font.mono,
+                          fontSize: '0.66rem',
+                          letterSpacing: '0.08em',
+                          textTransform: 'uppercase',
+                          color: DS.color.inkMuted,
+                          display: 'block',
+                        }}
+                      >
+                        {activeLocale === 'de'
+                          ? 'QUARTALSABRECHNUNG · EBM / GOÄ'
+                          : 'QUARTERLY BILLING · EBM / GOÄ'}
+                      </Typography>
 
-                <Box
-                  sx={{
-                    display: 'grid',
-                    gridTemplateColumns: { xs: '1fr', lg: '1.25fr 1fr' },
-                    gap: 3,
-                  }}
-                >
-                  <TableContainer>
-                    <Table size="small" data-testid="encounters-table">
-                      <TableHead>
-                        <TableRow>
-                          <TableCell>{t('clinical.columns.patient')}</TableCell>
-                          <TableCell>{t('clinical.columns.code')}</TableCell>
-                          <TableCell>{t('clinical.columns.summary')}</TableCell>
-                          <TableCell>{t('clinical.columns.status')}</TableCell>
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {encounters.length === 0 ? (
-                          <TableRow>
-                            <TableCell colSpan={4} align="center" sx={{ py: 3 }}>
-                              <Typography variant="body2" color="text.secondary">
-                                {t('clinical.emptyEncounters')}
-                              </Typography>
-                            </TableCell>
-                          </TableRow>
-                        ) : (
-                          encounters.map((enc) => (
-                            <TableRow key={enc.id} hover>
-                              <TableCell>
-                                <Typography variant="body2" fontWeight={600}>
-                                  {enc.patientName}
-                                </Typography>
-                                <Typography variant="caption" color="text.secondary">
-                                  {enc.practitionerName}
-                                </Typography>
-                              </TableCell>
-                              <TableCell>
-                                <Chip
-                                  size="small"
-                                  variant="outlined"
-                                  label={enc.gopCode}
-                                  sx={{ fontFamily: 'monospace' }}
-                                />
-                              </TableCell>
-                              <TableCell sx={{ maxWidth: 260 }}>
-                                <Typography variant="body2" noWrap title={enc.summary}>
-                                  {enc.summary}
-                                </Typography>
-                              </TableCell>
-                              <TableCell>
-                                <Chip
-                                  size="small"
-                                  color={enc.status === 'finished' ? 'success' : 'info'}
-                                  label={t(`clinical.statuses.${enc.status}`, {
-                                    defaultValue: enc.status,
-                                  })}
-                                />
-                              </TableCell>
-                            </TableRow>
-                          ))
-                        )}
-                      </TableBody>
-                    </Table>
-                  </TableContainer>
+                      <Typography
+                        className="tabular-nums"
+                        sx={{
+                          fontFamily: DS.font.serif,
+                          fontSize: '1.9rem',
+                          fontWeight: 500,
+                          color: DS.color.ink,
+                          letterSpacing: '-0.02em',
+                          mt: 0.4,
+                          lineHeight: 1.15,
+                        }}
+                      >
+                        {data ? formatEur(data.kpis.openClaimsEur, activeLocale) : '—'}
+                      </Typography>
 
-                  <TableContainer>
-                    <Table size="small" data-testid="claims-table">
-                      <TableHead>
-                        <TableRow>
-                          <TableCell>{t('clinical.columns.patient')}</TableCell>
-                          <TableCell>{t('clinical.columns.code')}</TableCell>
-                          <TableCell>{t('clinical.columns.amount')}</TableCell>
-                          <TableCell>{t('clinical.columns.status')}</TableCell>
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {claims.length === 0 ? (
-                          <TableRow>
-                            <TableCell colSpan={4} align="center" sx={{ py: 3 }}>
-                              <Typography variant="body2" color="text.secondary">
-                                {t('clinical.emptyClaims')}
-                              </Typography>
-                            </TableCell>
-                          </TableRow>
-                        ) : (
-                          claims.map((claim) => (
-                            <TableRow key={claim.id} hover>
-                              <TableCell>
-                                <Typography variant="body2" fontWeight={600}>
-                                  {claim.patientName}
-                                </Typography>
-                                <Typography variant="caption" color="text.secondary">
-                                  {claim.insurerType}
-                                </Typography>
-                              </TableCell>
-                              <TableCell sx={{ fontFamily: 'monospace' }}>
-                                {claim.gopCode}
-                              </TableCell>
-                              <TableCell sx={{ fontWeight: 700 }}>
-                                {formatEur(claim.amountEur, activeLocale)}
-                              </TableCell>
-                              <TableCell>
-                                <Chip
-                                  size="small"
-                                  color={claim.status === 'active' ? 'warning' : 'default'}
-                                  label={t(`clinical.statuses.${claim.status}`, {
-                                    defaultValue: claim.status,
-                                  })}
-                                />
-                              </TableCell>
-                            </TableRow>
-                          ))
-                        )}
-                      </TableBody>
-                    </Table>
-                  </TableContainer>
-                </Box>
-              </CardContent>
-            </Card>
-          </Stack>
-        )}
+                      <Box
+                        sx={{
+                          mt: 2,
+                          pt: 1.75,
+                          borderTop: `1px solid ${DS.color.hairline}`,
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(3, 1fr)',
+                          gap: 1.5,
+                        }}
+                      >
+                        <Box>
+                          <Typography
+                            variant="caption"
+                            sx={{ color: DS.color.inkMuted, display: 'block' }}
+                          >
+                            GKV
+                          </Typography>
+                          <Typography
+                            className="tabular-nums"
+                            sx={{
+                              fontFamily: DS.font.mono,
+                              fontWeight: 500,
+                              fontSize: '0.88rem',
+                            }}
+                          >
+                            {gkvCount}
+                          </Typography>
+                        </Box>
+                        <Box>
+                          <Typography
+                            variant="caption"
+                            sx={{ color: DS.color.inkMuted, display: 'block' }}
+                          >
+                            PKV / Priv.
+                          </Typography>
+                          <Typography
+                            className="tabular-nums"
+                            sx={{
+                              fontFamily: DS.font.mono,
+                              fontWeight: 500,
+                              fontSize: '0.88rem',
+                            }}
+                          >
+                            {pkvCount}
+                          </Typography>
+                        </Box>
+                        <Box>
+                          <Typography
+                            variant="caption"
+                            sx={{ color: DS.color.inkMuted, display: 'block' }}
+                          >
+                            Claims
+                          </Typography>
+                          <Typography
+                            className="tabular-nums"
+                            sx={{
+                              fontFamily: DS.font.mono,
+                              fontWeight: 500,
+                              fontSize: '0.88rem',
+                            }}
+                          >
+                            {claims.length}
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </Box>
+                  </ClinicalSheet>
+                </Stack>
+              </Box>
+            </Stack>
+          )}
 
-        {/* Tab 1: Telemedicine Video Adapter */}
-        {activeTab === 1 && (
-          <TelemedicinePanel
-            defaultProvider={data?.videoProviderDefault ?? 'twilio'}
-            appointments={appointments.map((apt) => ({
-              id: apt.id,
-              patientName: apt.patientName,
-              practitionerName: apt.practitionerName,
-              start: apt.start,
-              sessionType: apt.sessionType,
-            }))}
-          />
-        )}
+          {/* View 1: Telemedicine */}
+          {activeTab === 1 && (
+            <TelemedicinePanel
+              defaultProvider={data?.videoProviderDefault ?? 'twilio'}
+              appointments={appointments.map((apt) => ({
+                id: apt.id,
+                patientName: apt.patientName,
+                practitionerName: apt.practitionerName,
+                start: apt.start,
+                sessionType: apt.sessionType,
+              }))}
+            />
+          )}
 
-        {/* Tab 2: Gemini EU + ElevenLabs DSGVO Guard */}
-        {activeTab === 2 && <AiVoicePanel />}
+          {/* View 2: Clinical Notes & Audio */}
+          {activeTab === 2 && <AiVoicePanel />}
 
-        {/* Tab 3: 10 Medplum Bots Console */}
-        {activeTab === 3 && (
-          <BotsConsolePanel
-            onBotExecuted={() => {
-              void mutate();
-            }}
-          />
-        )}
-      </Container>
+          {/* View 3: Medplum Bots */}
+          {activeTab === 3 && (
+            <BotsConsolePanel
+              onBotExecuted={() => {
+                void mutate();
+              }}
+            />
+          )}
+        </Box>
+      </Box>
+
+      <PatientKarteikarte
+        patient={selectedPatient}
+        practitioners={practitioners}
+        appointments={appointments}
+        encounters={encounters}
+        claims={claims}
+        defaultVideoProvider={data?.videoProviderDefault ?? 'twilio'}
+        locale={activeLocale}
+        completingAppointmentId={completingAppointmentId}
+        onClose={() => setSelectedPatientId(null)}
+        onBookAppointment={(patientId) => {
+          setPreselectedAppointmentPatientId(patientId);
+          setAppointmentDialogOpen(true);
+        }}
+        onCompleteAppointment={handleCompleteSession}
+        onEncounterCreated={async (message) => {
+          await mutate();
+          setToast({ severity: 'success', message });
+        }}
+      />
 
       <PatientFormDialog
         open={patientDialogOpen}
@@ -741,10 +1403,14 @@ export function ClinicalDashboard() {
 
       <AppointmentFormDialog
         open={appointmentDialogOpen}
-        onClose={() => setAppointmentDialogOpen(false)}
+        onClose={() => {
+          setAppointmentDialogOpen(false);
+          setPreselectedAppointmentPatientId(undefined);
+        }}
         onCreated={async () => {
           await mutate();
         }}
+        initialPatientId={preselectedAppointmentPatientId}
         patients={patients.map((patient) => ({
           id: patient.id,
           label: `${patient.fullName} (${patient.insuranceType})`,
@@ -766,6 +1432,11 @@ export function ClinicalDashboard() {
             severity={toast.severity}
             onClose={() => setToast(null)}
             variant="filled"
+            sx={{
+              bgcolor: toast.severity === 'success' ? DS.color.primary : DS.color.danger,
+              color: DS.color.railInk,
+              borderRadius: DS.radius.control,
+            }}
           >
             {toast.message}
           </Alert>
