@@ -1,6 +1,8 @@
-# PraxisFHIR — Online Psychotherapy Platform (FHIR R4 / EU-DSGVO)
+# Sitzung — Online Psychotherapy Platform (FHIR R4 / EU-DSGVO)
 
-Production-oriented clinical platform scaffold for German/EU online psychotherapy practices (**Online-Psychotherapie**), built on **Next.js 16 (App Router)**, **React 19**, **MUI 7**, **Medplum FHIR R4**, **10 Idempotent Medplum Bots**, a **Provider-Agnostic Telemedicine Video Adapter**, **EU-Region AI & DSGVO-Guarded Voice**, and **GCP Cloud Run (`europe-west3` Frankfurt)** deployment manifests.
+**Live Demo (Vercel · Frankfurt `fra1`):** [https://sitzung.vercel.app](https://sitzung.vercel.app)
+
+Production-oriented clinical platform for German/EU online psychotherapy practices (**Online-Psychotherapie**), built on **Next.js 16 (App Router)**, **React 19**, **MUI 7** with a bespoke editorial clinical design system (`Newsreader` + `IBM Plex Sans`/`Mono`, lateral **Karteikarte**), **Medplum FHIR R4**, **10 Idempotent Medplum Bots**, a **Provider-Agnostic Telemedicine Video Adapter**, **EU-Region AI & DSGVO-Guarded Voice**, and **Vercel (`fra1`) / GCP Cloud Run (`europe-west3` Frankfurt)** deployment manifests.
 
 ---
 
